@@ -3025,7 +3025,10 @@ async function submitChangePin() {
 // ════════════════════════════════════════════════════════════════════════════
 // SINKRONISASI DUA ARAH DENGAN GOOGLE SHEETS
 // ════════════════════════════════════════════════════════════════════════════
+let pendingAttendanceUploads = 0;
+
 async function syncNowWithSheets(isKiosk = false) {
+  if (pendingAttendanceUploads > 0) return false;
   const cfg = getConfig();
   const icon = isKiosk ? document.getElementById('kioskSyncIcon') : document.getElementById('empSyncIcon');
   const statusEl = isKiosk ? document.getElementById('kioskSyncStatusText') : document.getElementById('empSyncStatusText');
@@ -3038,7 +3041,7 @@ async function syncNowWithSheets(isKiosk = false) {
 
   try {
     if (cfg.webAppUrl) {
-      const resp = await fetch(`${cfg.webAppUrl}?action=get_init&t=${Date.now()}`);
+      const resp = await fetch(`${cfg.webAppUrl}?action=get_init&date=${encodeURIComponent(getLocalDateIso())}&t=${Date.now()}`);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
 
@@ -3268,12 +3271,22 @@ async function pushPayloadToSheets(payload, silent = false) {
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (data.ok) {
       if (!silent) showToast('Tersimpan di Google Sheets & Drive!', 'success');
       return true;
+    } else {
+      if (!silent || payload.action === 'attendance_event') {
+        showToast('Gagal simpan ke Sheets: ' + (data.error || 'cek Apps Script'), 'error');
+      }
+      return false;
     }
-  } catch (err) {}
+  } catch (err) {
+    if (!silent || payload.action === 'attendance_event') {
+      showToast('Gagal terhubung ke Sheets: ' + (err.message || 'cek koneksi/deploy'), 'error');
+    }
+  }
   return false;
 }
 
@@ -3709,18 +3722,29 @@ async function captureAttendancePhoto() {
   showToast(msgMap[type], type === 'in' && emp.status === 'Terlambat' ? 'info' : 'success');
 
   const locationText = currentGpsCoords ? `${currentGpsCoords.lat}, ${currentGpsCoords.lng}` : 'Mobile Web';
-  pushPayloadToSheets({
-    action: 'attendance_event',
-    nik: emp.nik,
-    divisi: eff.divisi,
-    shiftCode: eff.code,
-    type: type,
-    time: timeHHMM,
-    date: dateIso,
-    photoBase64: photoDataUrl,
-    location: locationText,
-    device: navigator.userAgent.includes('Mobile') ? 'Smartphone' : 'Tablet/PC'
-  }, true);
+  pendingAttendanceUploads++;
+  try {
+    const ok = await pushPayloadToSheets({
+      action: 'attendance_event',
+      nik: emp.nik,
+      divisi: eff.divisi,
+      shiftCode: eff.code,
+      type: type,
+      time: timeHHMM,
+      date: dateIso,
+      status: emp.status,
+      durasiIstirahat: formatDurationMinutes(getBreakDurationMinutes(emp)),
+      totalJam: emp.totalJam,
+      photoBase64: photoDataUrl,
+      location: locationText,
+      device: navigator.userAgent.includes('Mobile') ? 'Smartphone' : 'Tablet/PC'
+    }, true);
+    if (ok) {
+      showToast('Absensi & foto tersimpan di Google Sheets!', 'success');
+    }
+  } finally {
+    pendingAttendanceUploads = Math.max(0, pendingAttendanceUploads - 1);
+  }
 }
 
 function viewFullPhoto(idx, type) {
@@ -4704,6 +4728,7 @@ const APPS_SCRIPT_TEMPLATE = `/**
  * Mendukung: Master Karyawan, PIN Karyawan & PIN Kios/Admin,
  * Jadwal Divisi & Roster Bulanan, Presensi Harian, dan Upload Foto ke Drive.
  */
+const SPREADSHEET_ID = '1RmzHFNICm2vXniqGzfJw1vqCXA4HcjFZkrICyNSgtNk';
 const SHEET_PRESENSI = 'Presensi_Harian';
 const SHEET_MASTER   = 'Master_Karyawan';
 const SHEET_SYSTEM   = 'Pengaturan_Sistem';
@@ -4719,7 +4744,7 @@ function doGet(e) {
     ensureSetup_();
 
     if (action === 'get_init') {
-      const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      const todayStr = (e && e.parameter && e.parameter.date) ? String(e.parameter.date).trim() : Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
       return jsonOut_({
         ok: true,
         adminPin: getSystemSetting_('ADMIN_PIN') || '8888',
@@ -4765,9 +4790,17 @@ function doPost(e) {
     const action = body.action || '';
 
     if (action === 'attendance_event') {
-      const photoUrl = body.photoBase64 ? savePhotoToDrive_(body.photoBase64, body.nik, body.type, body.date) : '';
+      let photoUrl = '';
+      let photoError = '';
+      if (body.photoBase64) {
+        try {
+          photoUrl = savePhotoToDrive_(body.photoBase64, body.nik, body.type, body.date);
+        } catch (photoErr) {
+          photoError = photoErr.message || String(photoErr);
+        }
+      }
       upsertAttendanceRow_(body, photoUrl);
-      return jsonOut_({ ok: true, photoUrl: photoUrl });
+      return jsonOut_({ ok: true, photoUrl: photoUrl, photoError: photoError });
     }
 
     if (action === 'upsert_employee' && body.employee) {
@@ -4869,7 +4902,7 @@ function doPost(e) {
 }
 
 function ensureSetup_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSS_();
 
   let shP = ss.getSheetByName(SHEET_PRESENSI);
   if (!shP) {
@@ -5016,7 +5049,7 @@ function onEdit(e) {
     if (!isMain && !isDivSheet) return;
     if (e.range.getRow() < 2) return;
 
-    const ss = e.source || SpreadsheetApp.getActiveSpreadsheet();
+    const ss = e.source || getSS_();
     const rosterMap = readAllMonthlyRoster_();
     setSystemSetting_('MONTHLY_ROSTER', JSON.stringify(rosterMap));
 
@@ -5130,7 +5163,7 @@ function readRosterFromSheet_(sh, rosterMap) {
 }
 
 function readAllMonthlyRoster_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSS_();
   const shMain = findSheetFlexible_(ss, SHEET_JADWAL);
   const hasMainRows = shMain && shMain.getLastRow() >= 2;
   const rosterMap = hasMainRows ? {} : (parseJsonSafe_(getSystemSetting_('MONTHLY_ROSTER'), {}) || {});
@@ -5153,7 +5186,7 @@ function readAllMonthlyRoster_() {
 }
 
 function writeJadwalSheets_(rosterMap, employees) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSS_();
   const empList = Array.isArray(employees) && employees.length ? employees : readEmployees_();
   const currentMonth = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
   const monthKeys = Object.keys(rosterMap || {});
@@ -5213,7 +5246,7 @@ function writeJadwalSheets_(rosterMap, employees) {
 }
 
 function getSystemSetting_(key) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_SYSTEM);
+  const sh = getSS_().getSheetByName(SHEET_SYSTEM);
   const rows = sh.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     if (String(rows[i][0]).trim() === key) return String(rows[i][1]);
@@ -5222,7 +5255,7 @@ function getSystemSetting_(key) {
 }
 
 function setSystemSetting_(key, val) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_SYSTEM);
+  const sh = getSS_().getSheetByName(SHEET_SYSTEM);
   const rows = sh.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     if (String(rows[i][0]).trim() === key) {
@@ -5234,7 +5267,7 @@ function setSystemSetting_(key, val) {
 }
 
 function readEmployees_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSS_();
   const shM = ss.getSheetByName(SHEET_MASTER);
   const rows = shM.getDataRange().getValues();
   const list = [];
@@ -5293,7 +5326,7 @@ function readEmployees_() {
 }
 
 function deleteEmployeesEverywhere_(niks, dateStr) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSS_();
   const targetSet = {};
   niks.forEach(n => { targetSet[String(n || '').toUpperCase().trim()] = true; });
 
@@ -5332,7 +5365,7 @@ function deleteEmployeesEverywhere_(niks, dateStr) {
 }
 
 function clearAllExceptMasterAndPin_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSS_();
 
   // 1. Kosongkan Presensi_Harian (baris 6 ke bawah)
   const shP = ss.getSheetByName(SHEET_PRESENSI);
@@ -5357,7 +5390,7 @@ function clearAllExceptMasterAndPin_() {
 }
 
 function resetTodayRows_(dateStr) {
-  const shP = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_PRESENSI);
+  const shP = getSS_().getSheetByName(SHEET_PRESENSI);
   const lastRow = shP.getLastRow();
   if (lastRow < 6) return;
   const tDate = dateStr || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
@@ -5371,7 +5404,7 @@ function resetTodayRows_(dateStr) {
 }
 
 function upsertEmployee_(emp, oldNik) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSS_();
   const sh = ss.getSheetByName(SHEET_MASTER);
   const rows = sh.getDataRange().getValues();
   const nikUp = String(emp.nik || '').toUpperCase().trim();
@@ -5418,7 +5451,7 @@ function syncEmployeesList_(list) {
 }
 
 function updateEmployeePin_(nik, newPin) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_MASTER);
+  const sh = getSS_().getSheetByName(SHEET_MASTER);
   const rows = sh.getDataRange().getValues();
   const nikUp = String(nik || '').toUpperCase().trim();
   for (let i = 1; i < rows.length; i++) {
@@ -5446,7 +5479,7 @@ function savePhotoToDrive_(dataUrl, nik, type, dateStr) {
 }
 
 function upsertAttendanceRow_(ev, photoUrl) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_PRESENSI);
+  const sh = getSS_().getSheetByName(SHEET_PRESENSI);
   const lastRow = Math.max(sh.getLastRow(), 5);
   const nikUp = String(ev.nik || '').toUpperCase().trim();
   const dateStr = ev.date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
@@ -5476,7 +5509,7 @@ function upsertAttendanceRow_(ev, photoUrl) {
   if (ev.type === 'in') {
     sh.getRange(targetRow, 9).setValue(ev.time);
     if (photoUrl) sh.getRange(targetRow, 10).setValue(photoUrl);
-    sh.getRange(targetRow, 19).setValue('Hadir');
+    sh.getRange(targetRow, 19).setValue(ev.status || 'Hadir');
   } else if (ev.type === 'breakStart') {
     sh.getRange(targetRow, 11).setValue(ev.time);
     if (photoUrl) sh.getRange(targetRow, 12).setValue(photoUrl);
@@ -5487,12 +5520,15 @@ function upsertAttendanceRow_(ev, photoUrl) {
     sh.getRange(targetRow, 15).setValue(ev.time);
     if (photoUrl) sh.getRange(targetRow, 16).setValue(photoUrl);
   }
+  if (ev.durasiIstirahat) sh.getRange(targetRow, 17).setValue(ev.durasiIstirahat);
+  if (ev.totalJam) sh.getRange(targetRow, 18).setValue(ev.totalJam);
+  if (ev.status) sh.getRange(targetRow, 19).setValue(ev.status);
   sh.getRange(targetRow, 20).setValue(ev.location || '');
   sh.getRange(targetRow, 21).setValue(ev.device || '');
 }
 
 function readTodayAttendances_(todayStr) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_PRESENSI);
+  const sh = getSS_().getSheetByName(SHEET_PRESENSI);
   const lastRow = sh.getLastRow();
   if (lastRow < 6) return [];
   const data = sh.getRange(6, 1, lastRow - 5, 21).getValues();
@@ -5515,7 +5551,7 @@ function readTodayAttendances_(todayStr) {
 }
 
 function readEmployeeHistory_(nikUp) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_PRESENSI);
+  const sh = getSS_().getSheetByName(SHEET_PRESENSI);
   const lastRow = sh.getLastRow();
   if (lastRow < 6) return [];
   const data = sh.getRange(6, 1, lastRow - 5, 21).getValues();
@@ -5550,7 +5586,7 @@ function parseJsonSafe_(str, fallback) {
 }
 
 function readMonthlyAttendanceSummary_(monthKey) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_PRESENSI);
+  const sh = getSS_().getSheetByName(SHEET_PRESENSI);
   const summary = {};
   if (!sh || sh.getLastRow() < 6) return summary;
   const data = sh.getRange(6, 1, sh.getLastRow() - 5, 21).getValues();
@@ -5573,7 +5609,7 @@ function readMonthlyAttendanceSummary_(monthKey) {
 }
 
 function writePayrollSheet_(payrollData, empList, payrollRuns) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSS_();
   const sh = ss.getSheetByName(SHEET_PAYROLL);
   if (!sh) return;
   const empMap = {};
@@ -5605,7 +5641,7 @@ function writePayrollSheet_(payrollData, empList, payrollRuns) {
 }
 
 function writeLoansSheet_(loans) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Pinjaman_Kasbon');
+  const sh = getSS_().getSheetByName('Pinjaman_Kasbon');
   if (!sh) return;
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 10).clearContent();
   const rows = (loans || []).map(l => [
@@ -5617,7 +5653,7 @@ function writeLoansSheet_(loans) {
 }
 
 function writeBonusesSheet_(bonuses) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Bonus_THR');
+  const sh = getSS_().getSheetByName('Bonus_THR');
   if (!sh) return;
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 7).clearContent();
   const rows = (bonuses || []).map(b => [
@@ -5631,7 +5667,7 @@ function backupDatabaseToDrive_() {
     const folder = DriveApp.getFolderById(DRIVE_FOLDER_ID);
     const snapshot = {
       exportedAt: new Date().toISOString(),
-      spreadsheetId: SpreadsheetApp.getActiveSpreadsheet().getId(),
+      spreadsheetId: getSS_().getId(),
       employees: readEmployees_(),
       divisionSchedules: parseJsonSafe_(getSystemSetting_('DIVISION_SCHEDULES'), null),
       monthlyRoster: readAllMonthlyRoster_(),
@@ -5656,6 +5692,10 @@ function backupDatabaseToDrive_() {
   } catch (e) {
     return '';
   }
+}
+
+function getSS_() {
+  return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
 }
 
 function jsonOut_(obj) {
