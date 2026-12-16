@@ -1139,86 +1139,188 @@
   </div>
 
   <!-- ════════════════════════════════════════════════════════════════════════ -->
-  <!-- MODAL: SISTEM PAYROLL & PENGGAJIAN KARYAWAN (ADMIN) -->
+  <!-- MODAL: SISTEM PAYROLL & PENGGAJIAN KARYAWAN (6-TAB STRUKTUR REFERENSI) -->
   <!-- ════════════════════════════════════════════════════════════════════════ -->
   <div id="modal-payroll" class="hidden absolute inset-0 z-30 flex flex-col bg-[var(--background)] overflow-hidden">
     <div class="fade-in flex-1 flex flex-col bg-[var(--background)] overflow-hidden">
       <!-- Header -->
       <div class="flex items-center justify-between px-3.5 py-2 bg-[var(--content)] border-b-2 border-[var(--border)] flex-shrink-0">
         <div class="min-w-0">
-          <h2 class="text-sm font-extrabold truncate">💰 Sistem Payroll & Slip Gaji</h2>
-          <p class="text-[10px] text-[var(--muted-foreground)] font-semibold truncate">Hitung gaji otomatis dari rekap presensi, lembur, bonus & potongan</p>
+          <h2 class="text-sm font-extrabold truncate">💰 Penggajian & Payroll</h2>
+          <p class="text-[10px] text-[var(--muted-foreground)] font-semibold truncate">Hitung gaji, slip, kasbon, bonus/THR, pajak/BPJS & backup GDrive</p>
         </div>
         <button onclick="closeModal('payroll')" class="w-7 h-7 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center justify-center cursor-pointer text-[var(--foreground)] text-base font-bold flex-shrink-0">&times;</button>
       </div>
 
-      <!-- Sub-Tab & Periode -->
-      <div class="px-3 py-2 border-b-2 border-[var(--card-border)] bg-[var(--card)] flex items-center justify-between gap-2 flex-shrink-0 flex-wrap">
-        <div class="flex gap-1 bg-[var(--content)] p-1 rounded-xl border border-[var(--border)]">
-          <button type="button" id="paySubTabRekapBtn" onclick="switchPayrollSubTab('rekap')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">
-            📊 Rekap Gaji
-          </button>
-          <button type="button" id="paySubTabRatesBtn" onclick="switchPayrollSubTab('rates')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
-            ⚙️ Tarif & Komponen
+      <!-- Periode + Status Run + Sub-Tabs (Scrollable) -->
+      <div class="px-3 py-2 border-b-2 border-[var(--card-border)] bg-[var(--card)] space-y-2 flex-shrink-0">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <input type="month" id="payrollMonthInput" onchange="onPayrollMonthChange()" class="px-2 py-1 text-[11px] font-extrabold rounded-xl border-2 border-[var(--border)] bg-[var(--content)] cursor-pointer" />
+            <select id="payrollRunStatusSelect" onchange="changePayrollRunStatus(this.value)" class="px-2 py-1 text-[11px] font-extrabold rounded-xl border-2 border-[var(--border)] bg-[#FFD426] text-[#111111] cursor-pointer">
+              <option value="draft">📝 Draft</option>
+              <option value="final">🔒 Final</option>
+              <option value="dibayar">✅ Dibayar</option>
+            </select>
+          </div>
+          <button type="button" onclick="backupDatabaseToGDrive()" id="btnBackupGDrive" class="px-2.5 py-1 rounded-xl bg-[#0E4194] text-white text-[10px] font-extrabold jr-btn cursor-pointer whitespace-nowrap">
+            ☁️ Backup DB ke GDrive
           </button>
         </div>
-        <div class="flex items-center gap-1.5">
-          <input type="month" id="payrollMonthInput" onchange="onPayrollMonthChange()" class="px-2 py-1 text-[11px] font-extrabold rounded-xl border-2 border-[var(--border)] bg-[var(--content)] cursor-pointer" />
+
+        <div class="flex gap-1 bg-[var(--content)] p-1 rounded-xl border border-[var(--border)] overflow-x-auto scrollbar-hide">
+          <button type="button" data-paytab="hitung" onclick="switchPayrollSubTab('hitung')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap bg-[var(--primary)] text-[var(--primary-foreground)]">📊 Hitung Gaji</button>
+          <button type="button" data-paytab="slip" onclick="switchPayrollSubTab('slip')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">🧾 Slip Gaji</button>
+          <button type="button" data-paytab="pinjaman" onclick="switchPayrollSubTab('pinjaman')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">💳 Kasbon</button>
+          <button type="button" data-paytab="bonus" onclick="switchPayrollSubTab('bonus')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">🎁 Bonus & THR</button>
+          <button type="button" data-paytab="laporan" onclick="switchPayrollSubTab('laporan')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">📑 Laporan & Pajak</button>
+          <button type="button" data-paytab="config" onclick="switchPayrollSubTab('config')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">⚙️ Konfigurasi</button>
         </div>
       </div>
 
-      <!-- PANEL A: REKAP & PROSES PAYROLL BULANAN -->
-      <div id="payrollPanelRekap" class="flex-1 flex flex-col overflow-hidden min-h-0">
-        <!-- KPI Summary Strip -->
-        <div class="px-3 py-2.5 border-b-2 border-[var(--card-border)] bg-[var(--content)] grid grid-cols-3 gap-2 flex-shrink-0">
+      <!-- TAB 1: HITUNG GAJI -->
+      <div id="payrollPanel-hitung" class="payroll-tab-panel flex-1 flex flex-col overflow-hidden min-h-0">
+        <div class="px-3 py-2 border-b-2 border-[var(--card-border)] bg-[var(--content)] grid grid-cols-3 gap-2 flex-shrink-0">
           <div class="p-2 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-            <span class="block text-[9px] font-bold uppercase text-[var(--muted-foreground)]">Total Payroll</span>
-            <span id="payKpiTotal" class="text-xs sm:text-sm font-mono font-black text-[var(--foreground)] truncate block">Rp 0</span>
+            <span class="block text-[9px] font-bold uppercase text-[var(--muted-foreground)]">Total Gross</span>
+            <span id="payKpiGross" class="text-xs font-mono font-black text-[var(--foreground)] truncate block">Rp 0</span>
           </div>
-          <div class="p-2 rounded-xl bg-[#B9D256]/30 border border-[var(--border)]">
-            <span class="block text-[9px] font-bold uppercase text-[var(--muted-foreground)]">Sudah Dibayar</span>
-            <span id="payKpiPaid" class="text-xs sm:text-sm font-mono font-black text-[var(--success)] block">0 / 0</span>
+          <div class="p-2 rounded-xl bg-[#FEE2E2] border border-[#111111] text-[#991B1B]">
+            <span class="block text-[9px] font-bold uppercase opacity-80">Total Potongan</span>
+            <span id="payKpiDeduct" class="text-xs font-mono font-black truncate block">Rp 0</span>
           </div>
-          <div class="p-2 rounded-xl bg-[#FFD426]/30 border border-[var(--border)]">
-            <span class="block text-[9px] font-bold uppercase text-[var(--muted-foreground)]">Belum Dibayar</span>
-            <span id="payKpiUnpaid" class="text-xs sm:text-sm font-mono font-black text-[#D97706] block">0 org</span>
+          <div class="p-2 rounded-xl bg-[#B9D256]/40 border border-[var(--border)]">
+            <span class="block text-[9px] font-bold uppercase text-[var(--muted-foreground)]">Total Net (THP)</span>
+            <span id="payKpiTotal" class="text-xs font-mono font-black text-[var(--success)] truncate block">Rp 0</span>
           </div>
         </div>
 
-        <!-- Filter & Action Toolbar -->
-        <div class="px-3 py-2 border-b-2 border-[var(--card-border)] bg-[var(--card)] flex items-center gap-2 flex-wrap flex-shrink-0">
-          <select id="payrollDivFilter" onchange="renderPayrollSummary()" class="px-2.5 py-1.5 text-[11px] font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)] cursor-pointer">
+        <div class="px-3 py-2 border-b-2 border-[var(--card-border)] bg-[var(--card)] flex items-center gap-1.5 flex-wrap flex-shrink-0">
+          <select id="payrollDivFilter" onchange="renderPayrollSummary()" class="px-2 py-1.5 text-[11px] font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)] cursor-pointer">
             <option value="">Semua Divisi</option>
           </select>
-          <input id="payrollSearchInput" type="text" placeholder="Cari nama/NIK..." oninput="renderPayrollSummary()" class="flex-1 min-w-[110px] px-2.5 py-1.5 text-[11px] font-semibold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]" />
+          <input id="payrollSearchInput" type="text" placeholder="Cari nama/NIK..." oninput="renderPayrollSummary()" class="flex-1 min-w-[100px] px-2.5 py-1.5 text-[11px] font-semibold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]" />
           <button type="button" onclick="pullAttendanceSummaryForPayroll()" id="btnPullPayrollAtt" class="px-2.5 py-1.5 rounded-xl bg-[#0E4194] text-white text-[10px] font-extrabold jr-btn cursor-pointer whitespace-nowrap">
-            🔄 Tarik Absensi Sheets
-          </button>
-          <button type="button" onclick="exportPayrollData('csv')" class="px-2.5 py-1.5 rounded-xl bg-[var(--content)] text-[var(--foreground)] text-[10px] font-extrabold jr-btn cursor-pointer whitespace-nowrap">
-            📥 CSV
+            🔄 Tarik Absensi
           </button>
         </div>
 
-        <!-- List Karyawan Payroll -->
         <div id="payrollListContainer" class="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-0"></div>
       </div>
 
-      <!-- PANEL B: TARIF DEFAULT DIVISI & KOMPONEN GAJI -->
-      <div id="payrollPanelRates" class="hidden flex-1 overflow-y-auto p-4 space-y-4">
-        <div class="p-4 rounded-2xl jr-card space-y-3">
-          <div class="flex items-center justify-between gap-2">
+      <!-- TAB 2: SLIP GAJI -->
+      <div id="payrollPanel-slip" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 space-y-2.5 min-h-0">
+        <div class="p-3 rounded-2xl bg-[#FFD426]/25 border-2 border-[var(--border)] flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-extrabold">Daftar Slip Gaji Periode <span id="slipPeriodLabel">-</span></p>
+            <p class="text-[10px] text-[var(--muted-foreground)] font-semibold">Ketuk Lihat untuk cetak PDF atau kirim ringkasan via WhatsApp</p>
+          </div>
+          <span id="payKpiPaid" class="text-xs font-mono font-black px-2 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">0 / 0</span>
+        </div>
+        <div id="payrollSlipsListContainer" class="space-y-2"></div>
+      </div>
+
+      <!-- TAB 3: KASBON & PINJAMAN -->
+      <div id="payrollPanel-pinjaman" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+        <div class="p-3.5 rounded-2xl jr-card space-y-2.5">
+          <p class="text-xs font-extrabold">➕ Tambah Pengajuan Kasbon / Pinjaman</p>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="loanEmpSelect" class="col-span-2 px-2.5 py-2 text-xs font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]"></select>
             <div>
-              <h3 class="text-sm font-extrabold">Tarif Default per Divisi</h3>
-              <p class="text-[11px] text-[var(--muted-foreground)]">Atur standar gaji & potongan divisi untuk diterapkan ke karyawan</p>
+              <label class="block text-[10px] font-bold text-[var(--muted-foreground)] mb-0.5">Nominal Pokok (Rp)</label>
+              <input id="loanPrincipalInput" type="number" min="50000" step="50000" placeholder="1000000" class="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]" />
             </div>
+            <div>
+              <label class="block text-[10px] font-bold text-[var(--muted-foreground)] mb-0.5">Tenor (Bulan)</label>
+              <input id="loanTenorInput" type="number" min="1" max="24" value="2" class="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]" />
+            </div>
+          </div>
+          <button type="button" onclick="addPayrollLoan()" class="w-full py-2.5 text-xs font-extrabold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] jr-btn cursor-pointer">
+            Simpan Kasbon
+          </button>
+        </div>
+        <div id="payrollLoansListContainer" class="space-y-2"></div>
+      </div>
+
+      <!-- TAB 4: BONUS & THR -->
+      <div id="payrollPanel-bonus" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+        <div class="p-3.5 rounded-2xl jr-card space-y-2.5">
+          <p class="text-xs font-extrabold">🎁 Tambah Bonus / THR / Insentif</p>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="bonusEmpSelect" class="col-span-2 px-2.5 py-2 text-xs font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]"></select>
+            <div>
+              <label class="block text-[10px] font-bold text-[var(--muted-foreground)] mb-0.5">Jenis</label>
+              <select id="bonusTypeInput" class="w-full px-2.5 py-1.5 text-xs font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]">
+                <option value="Bonus Kinerja">Bonus Kinerja</option>
+                <option value="THR">THR</option>
+                <option value="Insentif Penjualan">Insentif Penjualan</option>
+                <option value="Uang Kerajinan">Uang Kerajinan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-[var(--muted-foreground)] mb-0.5">Nominal (Rp)</label>
+              <input id="bonusAmountInput" type="number" min="10000" step="25000" placeholder="500000" class="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]" />
+            </div>
+          </div>
+          <button type="button" onclick="addPayrollBonus()" class="w-full py-2.5 text-xs font-extrabold rounded-xl bg-[#106B3E] text-white jr-btn cursor-pointer">
+            Tambahkan ke Periode Ini
+          </button>
+        </div>
+        <div id="payrollBonusesListContainer" class="space-y-2"></div>
+      </div>
+
+      <!-- TAB 5: LAPORAN, PPH 21 & BPJS -->
+      <div id="payrollPanel-laporan" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+        <div id="payrollReportSummaryContainer" class="space-y-3"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportPayrollData('csv')" class="py-2.5 text-xs font-extrabold rounded-xl bg-[var(--card)] jr-btn cursor-pointer">📥 Export CSV</button>
+          <button type="button" onclick="exportPayrollData('tsv')" class="py-2.5 text-xs font-extrabold rounded-xl bg-[var(--card)] jr-btn cursor-pointer">📊 Export Excel/TSV</button>
+        </div>
+      </div>
+
+      <!-- TAB 6: KONFIGURASI PAYROLL (TARIF DIVISI, PAJAK, BPJS, PEMBULATAN) -->
+      <div id="payrollPanel-config" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+        <div class="p-3.5 rounded-2xl jr-card space-y-2.5">
+          <p class="text-xs font-extrabold">⚖️ Pajak (PPh 21), BPJS & Pembulatan</p>
+          <div class="grid grid-cols-2 gap-2 text-[10px]">
+            <div>
+              <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Tarif PPh 21 (%)</label>
+              <input id="cfgPphPercent" type="number" min="0" max="35" step="0.25" value="0" class="w-full px-2.5 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--content)]" />
+            </div>
+            <div>
+              <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">BPJS Kes + TK Karyawan (%)</label>
+              <input id="cfgBpjsEmpPercent" type="number" min="0" max="15" step="0.5" value="3" class="w-full px-2.5 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--content)]" />
+            </div>
+            <div>
+              <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">BPJS Porsi Perusahaan (%)</label>
+              <input id="cfgBpjsCompPercent" type="number" min="0" max="20" step="0.5" value="6.24" class="w-full px-2.5 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--content)]" />
+            </div>
+            <div>
+              <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Pembulatan Take Home Pay</label>
+              <select id="cfgRounding" class="w-full px-2.5 py-1.5 font-bold rounded-lg border border-[var(--border)] bg-[var(--content)]">
+                <option value="1">Tanpa Pembulatan</option>
+                <option value="100">Ke Rp 100 terdekat</option>
+                <option value="1000">Ke Rp 1.000 terdekat</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" onclick="savePayrollGlobalConfig()" class="w-full py-2 text-xs font-extrabold rounded-xl bg-[#0E4194] text-white jr-btn cursor-pointer">
+            Simpan Pengaturan Pajak & BPJS
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl jr-card space-y-3">
+          <div>
+            <h3 class="text-xs font-extrabold">Tarif Default per Divisi</h3>
+            <p class="text-[10px] text-[var(--muted-foreground)]">Standar gaji pokok, tunjangan, makan, lembur & potongan per divisi</p>
           </div>
           <div id="payrollDivisionRatesContainer" class="space-y-3"></div>
           <div class="flex gap-2 pt-1">
             <button type="button" onclick="saveDivisionPayrollDefaults(false)" class="flex-1 py-2.5 text-xs font-extrabold rounded-xl bg-[#0E4194] text-white jr-btn cursor-pointer">
-              💾 Simpan Standar Divisi
+              💾 Simpan Standar
             </button>
             <button type="button" onclick="saveDivisionPayrollDefaults(true)" class="flex-1 py-2.5 text-xs font-extrabold rounded-xl bg-[#FFD426] text-[#111111] jr-btn cursor-pointer">
-              ⚡ Terapkan ke Semua Karyawan
+              ⚡ Terapkan ke Semua
             </button>
           </div>
         </div>
@@ -1230,12 +1332,11 @@
           ⚡ Hitung Ulang
         </button>
         <button type="button" onclick="savePayrollToSheets(false)" class="flex-1 py-2.5 text-xs font-extrabold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] jr-btn cursor-pointer">
-          💾 Simpan Payroll & Sinkronkan ke Sheets
+          💾 Simpan Payroll & Sync Sheets
         </button>
       </div>
     </div>
   </div>
-
 
     </div>
 
@@ -1711,9 +1812,14 @@ const DEFAULT_DIVISION_PAYROLL = {
 
 let payrollData = {};      // { "YYYY-MM": { "EMP001": { ... } } }
 let payrollSettings = {};  // { "Kitchen": { gajiPokok, ... } }
+let payrollRuns = {};      // { "YYYY-MM": "draft" | "final" | "dibayar" }
+let payrollLoans = [];     // [ { id, nik, nama, divisi, principal, tenor, installment, sisa, status, createdAt } ]
+let payrollBonuses = [];   // [ { id, monthKey, nik, nama, divisi, jenis, nominal } ]
+let payrollConfig = { pphPercent: 0, bpjsEmpPercent: 3, bpjsCompPercent: 6.24, rounding: 1 };
 let activePayrollMonthKey = '';
-let activePayrollSubTab = 'rekap';
+let activePayrollSubTab = 'hitung';
 let empSalaryVisible = false;
+const KEY_PAYROLL_EXTRA = 'absensi_payroll_extra_v1';
 
 let employees = [];
 let filtered = [];
@@ -2893,6 +2999,11 @@ async function syncNowWithSheets(isKiosk = false) {
           payrollData = data.payrollData;
           savePayrollDataToStorage();
         }
+        if (data.payrollRuns && typeof data.payrollRuns === 'object') payrollRuns = data.payrollRuns;
+        if (Array.isArray(data.payrollLoans)) payrollLoans = data.payrollLoans;
+        if (Array.isArray(data.payrollBonuses)) payrollBonuses = data.payrollBonuses;
+        if (data.payrollConfig && typeof data.payrollConfig === 'object') payrollConfig = { ...payrollConfig, ...data.payrollConfig };
+        savePayrollExtraToStorage();
 
         if (Array.isArray(data.employees)) {
           const prevMap = new Map(employees.map(e => [e.nik.toUpperCase(), e]));
@@ -4528,6 +4639,10 @@ function doGet(e) {
         monthlyRoster: readAllMonthlyRoster_(),
         payrollSettings: parseJsonSafe_(getSystemSetting_('PAYROLL_SETTINGS'), null),
         payrollData: parseJsonSafe_(getSystemSetting_('PAYROLL_DATA'), {}),
+        payrollRuns: parseJsonSafe_(getSystemSetting_('PAYROLL_RUNS'), {}),
+        payrollLoans: parseJsonSafe_(getSystemSetting_('PAYROLL_LOANS'), []),
+        payrollBonuses: parseJsonSafe_(getSystemSetting_('PAYROLL_BONUSES'), []),
+        payrollConfig: parseJsonSafe_(getSystemSetting_('PAYROLL_CONFIG'), null),
         todayAttendances: readTodayAttendances_(todayStr)
       });
     }
@@ -4612,12 +4727,28 @@ function doPost(e) {
 
     if (action === 'save_payroll') {
       if (body.payrollSettings) setSystemSetting_('PAYROLL_SETTINGS', JSON.stringify(body.payrollSettings));
+      if (body.payrollConfig) setSystemSetting_('PAYROLL_CONFIG', JSON.stringify(body.payrollConfig));
+      if (body.payrollRuns) setSystemSetting_('PAYROLL_RUNS', JSON.stringify(body.payrollRuns));
+      if (Array.isArray(body.payrollLoans)) {
+        setSystemSetting_('PAYROLL_LOANS', JSON.stringify(body.payrollLoans));
+        writeLoansSheet_(body.payrollLoans);
+      }
+      if (Array.isArray(body.payrollBonuses)) {
+        setSystemSetting_('PAYROLL_BONUSES', JSON.stringify(body.payrollBonuses));
+        writeBonusesSheet_(body.payrollBonuses);
+      }
       if (body.payrollData) {
         setSystemSetting_('PAYROLL_DATA', JSON.stringify(body.payrollData));
-        writePayrollSheet_(body.payrollData, Array.isArray(body.employees) ? body.employees : readEmployees_());
+        writePayrollSheet_(body.payrollData, Array.isArray(body.employees) ? body.employees : readEmployees_(), body.payrollRuns || {});
       }
       if (Array.isArray(body.employees)) syncEmployeesList_(body.employees);
-      return jsonOut_({ ok: true });
+      const dbUrl = backupDatabaseToDrive_();
+      return jsonOut_({ ok: true, backupUrl: dbUrl });
+    }
+
+    if (action === 'backup_drive') {
+      const dbUrl = backupDatabaseToDrive_();
+      return jsonOut_({ ok: true, backupUrl: dbUrl });
     }
 
     if (action === 'save_payroll_settings') {
@@ -4675,14 +4806,40 @@ function ensureSetup_() {
   let shPay = ss.getSheetByName(SHEET_PAYROLL);
   if (!shPay) {
     shPay = ss.insertSheet(SHEET_PAYROLL);
-    shPay.getRange('A1:W1').setValues([[
+    shPay.getRange('A1:Y1').setValues([[
       'Periode', 'NIK', 'Nama', 'Divisi', 'Hadir', 'Telat', 'Alpha', 'LemburJam',
       'GajiPokok', 'Tunjangan', 'UangMakan', 'UangLembur', 'Bonus',
-      'PotTelat', 'PotAbsen', 'BPJS', 'Kasbon',
-      'TotalPendapatan', 'TotalPotongan', 'GajiBersih', 'StatusBayar', 'Catatan', 'UpdatedAt'
+      'PotTelat', 'PotAbsen', 'BPJS', 'PPh21', 'Kasbon',
+      'TotalPendapatan', 'TotalPotongan', 'GajiBersih', 'StatusBayar', 'StatusRun', 'Catatan', 'UpdatedAt'
     ]]).setFontWeight('bold').setBackground('#D1FAE5');
     shPay.setFrozenRows(1);
   }
+
+  let shLoan = ss.getSheetByName('Pinjaman_Kasbon');
+  if (!shLoan) {
+    shLoan = ss.insertSheet('Pinjaman_Kasbon');
+    shLoan.getRange('A1:J1').setValues([['ID', 'NIK', 'Nama', 'Divisi', 'Pokok', 'Tenor', 'CicilanPerBulan', 'Sisa', 'Status', 'Tanggal']]).setFontWeight('bold').setBackground('#FEF3C7');
+    shLoan.setFrozenRows(1);
+  }
+
+  let shBonus = ss.getSheetByName('Bonus_THR');
+  if (!shBonus) {
+    shBonus = ss.insertSheet('Bonus_THR');
+    shBonus.getRange('A1:G1').setValues([['ID', 'Periode', 'NIK', 'Nama', 'Divisi', 'Jenis', 'Nominal']]).setFontWeight('bold').setBackground('#E0E7FF');
+    shBonus.setFrozenRows(1);
+  }
+
+  // Pastikan Spreadsheet berada di dalam folder Google Drive yang dituju
+  try {
+    const folder = DriveApp.getFolderById(DRIVE_FOLDER_ID);
+    const ssFile = DriveApp.getFileById(ss.getId());
+    const parents = ssFile.getParents();
+    let inFolder = false;
+    while (parents.hasNext()) {
+      if (parents.next().getId() === DRIVE_FOLDER_ID) { inFolder = true; break; }
+    }
+    if (!inFolder) ssFile.moveTo(folder);
+  } catch (e) {}
 
   let shS = ss.getSheetByName(SHEET_SYSTEM);
   if (!shS) {
@@ -5325,7 +5482,7 @@ function readMonthlyAttendanceSummary_(monthKey) {
   return summary;
 }
 
-function writePayrollSheet_(payrollData, empList) {
+function writePayrollSheet_(payrollData, empList, payrollRuns) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName(SHEET_PAYROLL);
   if (!sh) return;
@@ -5334,6 +5491,7 @@ function writePayrollSheet_(payrollData, empList) {
   const rows = [];
   Object.keys(payrollData || {}).sort().forEach(mKey => {
     const mObj = payrollData[mKey] || {};
+    const runStatus = (payrollRuns && payrollRuns[mKey]) ? payrollRuns[mKey] : 'draft';
     Object.keys(mObj).sort().forEach(nik => {
       const p = mObj[nik];
       if (!p) return;
@@ -5342,17 +5500,71 @@ function writePayrollSheet_(payrollData, empList) {
         mKey, nik, p.nama || emp.nama || nik, p.divisi || emp.jabatan || '',
         Number(p.hadir || 0), Number(p.telat || 0), Number(p.alpha || 0), Number(p.lemburJam || 0),
         Number(p.gajiPokok || 0), Number(p.tunjangan || 0), Number(p.totalUangMakan || 0), Number(p.totalLembur || 0), Number(p.bonus || 0),
-        Number(p.totalPotTelat || 0), Number(p.totalPotAbsen || 0), Number(p.bpjs || 0), Number(p.kasbon || 0),
+        Number(p.totalPotTelat || 0), Number(p.totalPotAbsen || 0), Number(p.bpjs || 0), Number(p.pph21 || 0), Number(p.kasbon || 0),
         Number(p.totalPendapatan || 0), Number(p.totalPotongan || 0), Number(p.gajiBersih || 0),
-        p.statusBayar || 'Belum Dibayar', p.catatan || '', p.updatedAt || ''
+        p.statusBayar || 'Belum Dibayar', runStatus, p.catatan || '', p.updatedAt || ''
       ]);
     });
   });
   if (sh.getLastRow() > 1) {
-    sh.getRange(2, 1, sh.getLastRow() - 1, 23).clearContent();
+    sh.getRange(2, 1, sh.getLastRow() - 1, 25).clearContent();
   }
   if (rows.length > 0) {
-    sh.getRange(2, 1, rows.length, 23).setValues(rows);
+    sh.getRange(2, 1, rows.length, 25).setValues(rows);
+  }
+}
+
+function writeLoansSheet_(loans) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Pinjaman_Kasbon');
+  if (!sh) return;
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 10).clearContent();
+  const rows = (loans || []).map(l => [
+    l.id || '', l.nik || '', l.nama || '', l.divisi || '',
+    Number(l.principal || 0), Number(l.tenor || 1), Number(l.installment || 0),
+    Number(l.sisa || 0), l.status || 'diajukan', l.createdAt || ''
+  ]);
+  if (rows.length > 0) sh.getRange(2, 1, rows.length, 10).setValues(rows);
+}
+
+function writeBonusesSheet_(bonuses) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Bonus_THR');
+  if (!sh) return;
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 7).clearContent();
+  const rows = (bonuses || []).map(b => [
+    b.id || '', b.monthKey || '', b.nik || '', b.nama || '', b.divisi || '', b.jenis || '', Number(b.nominal || 0)
+  ]);
+  if (rows.length > 0) sh.getRange(2, 1, rows.length, 7).setValues(rows);
+}
+
+function backupDatabaseToDrive_() {
+  try {
+    const folder = DriveApp.getFolderById(DRIVE_FOLDER_ID);
+    const snapshot = {
+      exportedAt: new Date().toISOString(),
+      spreadsheetId: SpreadsheetApp.getActiveSpreadsheet().getId(),
+      employees: readEmployees_(),
+      divisionSchedules: parseJsonSafe_(getSystemSetting_('DIVISION_SCHEDULES'), null),
+      monthlyRoster: readAllMonthlyRoster_(),
+      payrollSettings: parseJsonSafe_(getSystemSetting_('PAYROLL_SETTINGS'), null),
+      payrollConfig: parseJsonSafe_(getSystemSetting_('PAYROLL_CONFIG'), null),
+      payrollRuns: parseJsonSafe_(getSystemSetting_('PAYROLL_RUNS'), {}),
+      payrollLoans: parseJsonSafe_(getSystemSetting_('PAYROLL_LOANS'), []),
+      payrollBonuses: parseJsonSafe_(getSystemSetting_('PAYROLL_BONUSES'), []),
+      payrollData: parseJsonSafe_(getSystemSetting_('PAYROLL_DATA'), {})
+    };
+    const fileName = 'Database_Absensi_Payroll_JiwaRaga.json';
+    const jsonStr = JSON.stringify(snapshot, null, 2);
+    const existing = folder.getFilesByName(fileName);
+    let file;
+    if (existing.hasNext()) {
+      file = existing.next();
+      file.setContent(jsonStr);
+    } else {
+      file = folder.createFile(fileName, jsonStr, MimeType.PLAIN_TEXT);
+    }
+    return file.getUrl();
+  } catch (e) {
+    return '';
   }
 }
 
@@ -5381,7 +5593,7 @@ function copyAppsScriptCode() {
 
 
 // ════════════════════════════════════════════════════════════════════════════
-// SISTEM PAYROLL & SLIP GAJI KARYAWAN
+// SISTEM PAYROLL & SLIP GAJI KARYAWAN (6-TAB STRUKTUR REFERENSI + GDRIVE DB)
 // ════════════════════════════════════════════════════════════════════════════
 function formatRupiah(num) {
   const n = Math.round(Number(num) || 0);
@@ -5410,14 +5622,29 @@ function loadPayrollData() {
   } catch (e) {
     payrollData = {};
   }
+
+  try {
+    const rawExtra = localStorage.getItem(KEY_PAYROLL_EXTRA);
+    if (rawExtra) {
+      const ex = JSON.parse(rawExtra);
+      payrollRuns = ex.payrollRuns || {};
+      payrollLoans = Array.isArray(ex.payrollLoans) ? ex.payrollLoans : [];
+      payrollBonuses = Array.isArray(ex.payrollBonuses) ? ex.payrollBonuses : [];
+      if (ex.payrollConfig) payrollConfig = { ...payrollConfig, ...ex.payrollConfig };
+    }
+  } catch (e) {}
 }
 
 function savePayrollSettingsToStorage() {
   try { localStorage.setItem(KEY_PAYROLL_SETTINGS, JSON.stringify(payrollSettings)); } catch (e) {}
 }
-
 function savePayrollDataToStorage() {
   try { localStorage.setItem(KEY_PAYROLL_DATA, JSON.stringify(payrollData)); } catch (e) {}
+}
+function savePayrollExtraToStorage() {
+  try {
+    localStorage.setItem(KEY_PAYROLL_EXTRA, JSON.stringify({ payrollRuns, payrollLoans, payrollBonuses, payrollConfig }));
+  } catch (e) {}
 }
 
 function getDivisionPayrollDefault(divName) {
@@ -5436,6 +5663,17 @@ function autoFillPayrollDefaultsInForm() {
   setVal('f-potTelat', def.potTelat);
   setVal('f-potAbsen', def.potAbsen);
   setVal('f-bpjs', def.bpjs);
+}
+
+function getAutoLoanAndBonus(monthKey, nik) {
+  const upNik = nik.toUpperCase().trim();
+  const autoKasbon = payrollLoans
+    .filter(l => l.nik.toUpperCase() === upNik && l.status === 'berjalan' && Number(l.sisa) > 0)
+    .reduce((sum, l) => sum + Math.min(Number(l.sisa) || 0, Number(l.installment) || 0), 0);
+  const autoBonus = payrollBonuses
+    .filter(b => b.nik.toUpperCase() === upNik && b.monthKey === monthKey)
+    .reduce((sum, b) => sum + (Number(b.nominal) || 0), 0);
+  return { autoKasbon, autoBonus };
 }
 
 function computePayrollItem(item) {
@@ -5459,17 +5697,22 @@ function computePayrollItem(item) {
   const totalLembur = Math.round(lemburJam * tarifLembur);
   const totalPendapatan = gajiPokok + tunjangan + totalUangMakan + totalLembur + bonus;
 
+  const pphPercent = Math.max(0, Number(payrollConfig.pphPercent) || 0);
+  const pph21 = Math.round(totalPendapatan * (pphPercent / 100));
+
   const totalPotTelat = Math.round(telat * potTelat);
   const totalPotAbsen = Math.round(alpha * potAbsen);
-  const totalPotongan = totalPotTelat + totalPotAbsen + bpjs + kasbon;
+  const totalPotongan = totalPotTelat + totalPotAbsen + bpjs + pph21 + kasbon;
 
-  const gajiBersih = Math.max(0, totalPendapatan - totalPotongan);
+  let rawNet = Math.max(0, totalPendapatan - totalPotongan);
+  const roundTo = Number(payrollConfig.rounding) || 1;
+  const gajiBersih = roundTo > 1 ? Math.round(rawNet / roundTo) * roundTo : rawNet;
 
   return {
     ...item,
     hadir, telat, alpha, lemburJam,
     gajiPokok, tunjangan, uangMakan, tarifLembur, bonus,
-    potTelat, potAbsen, bpjs, kasbon,
+    potTelat, potAbsen, bpjs, pph21, kasbon,
     totalUangMakan, totalLembur, totalPendapatan,
     totalPotTelat, totalPotAbsen, totalPotongan, gajiBersih
   };
@@ -5480,6 +5723,7 @@ function ensurePayrollMonthEntry(monthKey, emp) {
   if (!payrollData[monthKey]) payrollData[monthKey] = {};
   const divName = normalizeDivisionName(emp.jabatan);
   const def = getDivisionPayrollDefault(divName);
+  const { autoKasbon, autoBonus } = getAutoLoanAndBonus(monthKey, nik);
 
   if (!payrollData[monthKey][nik]) {
     const isTodayInMonth = getTodayMonthKey() === monthKey;
@@ -5497,11 +5741,11 @@ function ensurePayrollMonthEntry(monthKey, emp) {
       tunjangan: emp.tunjangan ?? def.tunjangan,
       uangMakan: emp.uangMakan ?? def.uangMakan,
       tarifLembur: emp.tarifLembur ?? def.tarifLembur,
-      bonus: 0,
+      bonus: autoBonus,
       potTelat: emp.potTelat ?? def.potTelat,
       potAbsen: emp.potAbsen ?? def.potAbsen,
       bpjs: emp.bpjs ?? def.bpjs,
-      kasbon: 0,
+      kasbon: autoKasbon,
       statusBayar: 'Belum Dibayar',
       catatan: '',
       updatedAt: new Date().toISOString()
@@ -5510,6 +5754,8 @@ function ensurePayrollMonthEntry(monthKey, emp) {
     const cur = payrollData[monthKey][nik];
     cur.nama = emp.nama;
     cur.divisi = divName;
+    if (autoBonus > 0 && !cur._manualBonusOverride) cur.bonus = autoBonus;
+    if (autoKasbon > 0 && !cur._manualKasbonOverride) cur.kasbon = autoKasbon;
     payrollData[monthKey][nik] = computePayrollItem(cur);
   }
   return payrollData[monthKey][nik];
@@ -5517,10 +5763,13 @@ function ensurePayrollMonthEntry(monthKey, emp) {
 
 function openPayrollModal() {
   activePayrollMonthKey = getTodayMonthKey();
-  activePayrollSubTab = 'rekap';
+  activePayrollSubTab = 'hitung';
 
   const mInp = document.getElementById('payrollMonthInput');
   if (mInp) mInp.value = activePayrollMonthKey;
+
+  const runSel = document.getElementById('payrollRunStatusSelect');
+  if (runSel) runSel.value = payrollRuns[activePayrollMonthKey] || 'draft';
 
   const divFilter = document.getElementById('payrollDivFilter');
   if (divFilter) {
@@ -5529,39 +5778,67 @@ function openPayrollModal() {
       DIVISIONS.map(d => `<option value="${d}" ${d === cur ? 'selected' : ''}>${d}</option>`).join('');
   }
 
+  populatePayrollEmployeeSelects();
   employees.forEach(emp => ensurePayrollMonthEntry(activePayrollMonthKey, emp));
   savePayrollDataToStorage();
 
-  switchPayrollSubTab('rekap');
-  renderPayrollSummary();
-  renderPayrollRates();
+  switchPayrollSubTab('hitung');
   openModal('payroll');
+}
+
+function populatePayrollEmployeeSelects() {
+  const opts = employees.map(e => `<option value="${escapeHtml(e.nik)}">${escapeHtml(e.nama)} (${escapeHtml(e.nik)} • ${escapeHtml(normalizeDivisionName(e.jabatan))})</option>`).join('');
+  const lSel = document.getElementById('loanEmpSelect');
+  const bSel = document.getElementById('bonusEmpSelect');
+  if (lSel) lSel.innerHTML = opts;
+  if (bSel) bSel.innerHTML = opts;
 }
 
 function switchPayrollSubTab(tab) {
   activePayrollSubTab = tab;
-  const isRekap = tab === 'rekap';
-  document.getElementById('payrollPanelRekap').classList.toggle('hidden', !isRekap);
-  document.getElementById('payrollPanelRates').classList.toggle('hidden', isRekap);
+  document.querySelectorAll('.payroll-tab-panel').forEach(p => p.classList.add('hidden'));
+  const target = document.getElementById('payrollPanel-' + tab);
+  if (target) target.classList.remove('hidden');
 
-  const btnR = document.getElementById('paySubTabRekapBtn');
-  const btnT = document.getElementById('paySubTabRatesBtn');
-  if (isRekap) {
-    btnR.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]';
-    btnT.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
-  } else {
-    btnT.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]';
-    btnR.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
-  }
+  document.querySelectorAll('.pay-subtab-btn').forEach(btn => {
+    const isAct = btn.dataset.paytab === tab;
+    btn.className = isAct
+      ? 'pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap bg-[var(--primary)] text-[var(--primary-foreground)]'
+      : 'pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+  });
+
+  if (tab === 'hitung') renderPayrollSummary();
+  else if (tab === 'slip') renderPayrollSlipsList();
+  else if (tab === 'pinjaman') renderPayrollLoans();
+  else if (tab === 'bonus') renderPayrollBonuses();
+  else if (tab === 'laporan') renderPayrollReportAndTax();
+  else if (tab === 'config') renderPayrollConfigTab();
 }
 
 function onPayrollMonthChange() {
   const val = document.getElementById('payrollMonthInput').value;
   if (val) {
     activePayrollMonthKey = val;
+    const runSel = document.getElementById('payrollRunStatusSelect');
+    if (runSel) runSel.value = payrollRuns[activePayrollMonthKey] || 'draft';
     employees.forEach(emp => ensurePayrollMonthEntry(activePayrollMonthKey, emp));
-    renderPayrollSummary();
+    switchPayrollSubTab(activePayrollSubTab);
   }
+}
+
+function changePayrollRunStatus(status) {
+  const mKey = activePayrollMonthKey || getTodayMonthKey();
+  payrollRuns[mKey] = status;
+  if (status === 'dibayar') {
+    employees.forEach(emp => {
+      const item = ensurePayrollMonthEntry(mKey, emp);
+      item.statusBayar = 'Sudah Dibayar';
+    });
+    savePayrollDataToStorage();
+  }
+  savePayrollExtraToStorage();
+  renderPayrollSummary();
+  showToast(`Status Payroll ${formatMonthKeyIndonesian(mKey)}: ${status.toUpperCase()}`, 'success');
 }
 
 function renderPayrollSummary() {
@@ -5572,16 +5849,14 @@ function renderPayrollSummary() {
   const divFilter = (document.getElementById('payrollDivFilter')?.value || '').toLowerCase();
   const q = (document.getElementById('payrollSearchInput')?.value || '').trim().toLowerCase();
 
-  let totalNet = 0;
-  let paidCount = 0;
-  let totalCount = 0;
-
+  let totalGross = 0, totalDeduct = 0, totalNet = 0;
   const cards = [];
+
   employees.forEach(emp => {
     const item = ensurePayrollMonthEntry(mKey, emp);
+    totalGross += item.totalPendapatan;
+    totalDeduct += item.totalPotongan;
     totalNet += item.gajiBersih;
-    totalCount++;
-    if (item.statusBayar === 'Sudah Dibayar') paidCount++;
 
     if (divFilter && item.divisi.toLowerCase() !== divFilter) return;
     if (q && !item.nama.toLowerCase().includes(q) && !item.nik.toLowerCase().includes(q)) return;
@@ -5595,27 +5870,15 @@ function renderPayrollSummary() {
             <p class="text-[11px] text-[var(--muted-foreground)] font-bold">${escapeHtml(item.nik)} • Divisi ${escapeHtml(item.divisi)}</p>
           </div>
           <span class="status-pill ${isPaid ? 'status-hadir' : 'status-terlambat'} text-[10px] py-0.5 px-2.5 flex-shrink-0">
-            ${isPaid ? '✓ Lunas' : '⏳ Belum Bayar'}
+            ${isPaid ? '✓ Dibayar' : '⏳ Draft'}
           </span>
         </div>
 
         <div class="grid grid-cols-4 gap-1.5 text-center bg-[var(--content)] p-2 rounded-xl border border-[var(--border)] text-[10px]">
-          <div>
-            <span class="block text-[var(--muted-foreground)] font-bold">Hadir</span>
-            <strong class="font-mono text-xs">${item.hadir}h</strong>
-          </div>
-          <div>
-            <span class="block text-[var(--muted-foreground)] font-bold">Telat</span>
-            <strong class="font-mono text-xs text-[#D97706]">${item.telat}x</strong>
-          </div>
-          <div>
-            <span class="block text-[var(--muted-foreground)] font-bold">Alpha</span>
-            <strong class="font-mono text-xs text-[var(--error)]">${item.alpha}h</strong>
-          </div>
-          <div>
-            <span class="block text-[var(--muted-foreground)] font-bold">Lembur</span>
-            <strong class="font-mono text-xs text-[var(--link)]">${item.lemburJam}j</strong>
-          </div>
+          <div><span class="block text-[var(--muted-foreground)] font-bold">Hadir</span><strong class="font-mono text-xs">${item.hadir}h</strong></div>
+          <div><span class="block text-[var(--muted-foreground)] font-bold">Telat</span><strong class="font-mono text-xs text-[#D97706]">${item.telat}x</strong></div>
+          <div><span class="block text-[var(--muted-foreground)] font-bold">Alpha</span><strong class="font-mono text-xs text-[var(--error)]">${item.alpha}h</strong></div>
+          <div><span class="block text-[var(--muted-foreground)] font-bold">Lembur</span><strong class="font-mono text-xs text-[var(--link)]">${item.lemburJam}j</strong></div>
         </div>
 
         <div class="flex items-center justify-between text-xs pt-0.5">
@@ -5635,13 +5898,239 @@ function renderPayrollSummary() {
     `);
   });
 
+  document.getElementById('payKpiGross').textContent = formatRupiah(totalGross);
+  document.getElementById('payKpiDeduct').textContent = formatRupiah(totalDeduct);
   document.getElementById('payKpiTotal').textContent = formatRupiah(totalNet);
-  document.getElementById('payKpiPaid').textContent = `${paidCount} / ${totalCount}`;
-  document.getElementById('payKpiUnpaid').textContent = `${Math.max(0, totalCount - paidCount)} org`;
 
   listEl.innerHTML = cards.length > 0
     ? cards.join('')
     : '<p class="text-center text-xs text-[var(--muted-foreground)] py-8 font-semibold">Tidak ada karyawan yang sesuai filter.</p>';
+}
+
+function renderPayrollSlipsList() {
+  const mKey = activePayrollMonthKey || getTodayMonthKey();
+  const labelEl = document.getElementById('slipPeriodLabel');
+  if (labelEl) labelEl.textContent = formatMonthKeyIndonesian(mKey);
+
+  let paidCount = 0;
+  const htmlList = employees.map(emp => {
+    const p = ensurePayrollMonthEntry(mKey, emp);
+    if (p.statusBayar === 'Sudah Dibayar') paidCount++;
+    return `
+      <div class="p-3 rounded-2xl jr-card flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold truncate">${escapeHtml(p.nama)}</p>
+          <p class="text-[10px] text-[var(--muted-foreground)] font-semibold">${escapeHtml(p.divisi)} • Gross ${formatRupiah(p.totalPendapatan)} • Pot ${formatRupiah(p.totalPotongan)}</p>
+          <p class="text-xs font-mono font-black text-[var(--success)] mt-0.5">THP: ${formatRupiah(p.gajiBersih)}</p>
+        </div>
+        <button type="button" onclick="openPayslipModal('${escapeHtml(p.nik)}', '${mKey}', false)" class="px-3 py-2 rounded-xl bg-[#FFD426] text-[#111111] text-[11px] font-extrabold jr-btn cursor-pointer flex-shrink-0">
+          🧾 Buka Slip
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  const paidEl = document.getElementById('payKpiPaid');
+  if (paidEl) paidEl.textContent = `${paidCount} / ${employees.length} Lunas`;
+  document.getElementById('payrollSlipsListContainer').innerHTML = htmlList || '<p class="text-center text-xs py-6">Belum ada data karyawan.</p>';
+}
+
+function addPayrollLoan() {
+  const nik = (document.getElementById('loanEmpSelect')?.value || '').toUpperCase().trim();
+  const principal = Math.max(0, Number(document.getElementById('loanPrincipalInput')?.value) || 0);
+  const tenor = Math.max(1, Number(document.getElementById('loanTenorInput')?.value) || 1);
+  const emp = employees.find(e => e.nik.toUpperCase() === nik);
+  if (!emp || principal <= 0) {
+    showToast('Pilih karyawan dan masukkan nominal kasbon yang valid', 'error');
+    return;
+  }
+  const installment = Math.ceil(principal / tenor);
+  payrollLoans.unshift({
+    id: 'LN' + Date.now(),
+    nik,
+    nama: emp.nama,
+    divisi: normalizeDivisionName(emp.jabatan),
+    principal,
+    tenor,
+    installment,
+    sisa: principal,
+    status: 'berjalan',
+    createdAt: getLocalDateIso()
+  });
+  savePayrollExtraToStorage();
+  document.getElementById('loanPrincipalInput').value = '';
+  renderPayrollLoans();
+  showToast(`Kasbon ${emp.nama} (${formatRupiah(principal)}) ditambahkan & aktif dipotong`, 'success');
+}
+
+function updateLoanStatus(id, newStatus) {
+  const loan = payrollLoans.find(l => l.id === id);
+  if (!loan) return;
+  loan.status = newStatus;
+  if (newStatus === 'lunas') loan.sisa = 0;
+  savePayrollExtraToStorage();
+  renderPayrollLoans();
+}
+
+function deletePayrollLoan(id) {
+  payrollLoans = payrollLoans.filter(l => l.id !== id);
+  savePayrollExtraToStorage();
+  renderPayrollLoans();
+}
+
+function renderPayrollLoans() {
+  const container = document.getElementById('payrollLoansListContainer');
+  if (!container) return;
+  if (payrollLoans.length === 0) {
+    container.innerHTML = '<p class="text-center text-xs text-[var(--muted-foreground)] py-6 font-semibold">Belum ada catatan kasbon atau pinjaman karyawan.</p>';
+    return;
+  }
+  const statusMap = {
+    diajukan: { label: 'Diajukan', cls: 'status-terlambat' },
+    berjalan: { label: 'Berjalan', cls: 'status-hadir' },
+    lunas: { label: 'Lunas', cls: 'status-off' },
+    ditolak: { label: 'Ditolak', cls: 'status-absen' }
+  };
+  container.innerHTML = payrollLoans.map(l => {
+    const st = statusMap[l.status] || statusMap.berjalan;
+    return `
+      <div class="p-3 rounded-2xl jr-card space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-extrabold">${escapeHtml(l.nama)} <span class="font-mono text-[10px] text-[var(--muted-foreground)]">(${escapeHtml(l.nik)})</span></p>
+            <p class="text-[11px] text-[var(--muted-foreground)] font-semibold">Pokok: ${formatRupiah(l.principal)} • ${l.tenor}x (${formatRupiah(l.installment)}/bln)</p>
+            <p class="text-xs font-mono font-black text-[#F25019] mt-0.5">Sisa: ${formatRupiah(l.sisa)}</p>
+          </div>
+          <span class="status-pill ${st.cls} text-[10px]">${st.label}</span>
+        </div>
+        <div class="flex gap-1.5 pt-1">
+          ${l.status !== 'lunas' ? `<button type="button" onclick="updateLoanStatus('${l.id}', 'lunas')" class="flex-1 py-1.5 rounded-xl bg-[#B9D256] text-[#111111] text-[10px] font-extrabold border border-[#111111] cursor-pointer">✓ Tandai Lunas</button>` : ''}
+          <button type="button" onclick="deletePayrollLoan('${l.id}')" class="px-3 py-1.5 rounded-xl bg-[#FEE2E2] text-[#991B1B] text-[10px] font-extrabold border border-[#111111] cursor-pointer">Hapus</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function addPayrollBonus() {
+  const mKey = activePayrollMonthKey || getTodayMonthKey();
+  const nik = (document.getElementById('bonusEmpSelect')?.value || '').toUpperCase().trim();
+  const jenis = document.getElementById('bonusTypeInput')?.value || 'Bonus Kinerja';
+  const nominal = Math.max(0, Number(document.getElementById('bonusAmountInput')?.value) || 0);
+  const emp = employees.find(e => e.nik.toUpperCase() === nik);
+  if (!emp || nominal <= 0) {
+    showToast('Pilih karyawan dan masukkan nominal bonus yang valid', 'error');
+    return;
+  }
+  payrollBonuses.unshift({
+    id: 'BN' + Date.now(),
+    monthKey: mKey,
+    nik,
+    nama: emp.nama,
+    divisi: normalizeDivisionName(emp.jabatan),
+    jenis,
+    nominal
+  });
+  savePayrollExtraToStorage();
+  document.getElementById('bonusAmountInput').value = '';
+  renderPayrollBonuses();
+  showToast(`${jenis} ${emp.nama} (${formatRupiah(nominal)}) ditambahkan`, 'success');
+}
+
+function deletePayrollBonus(id) {
+  payrollBonuses = payrollBonuses.filter(b => b.id !== id);
+  savePayrollExtraToStorage();
+  renderPayrollBonuses();
+}
+
+function renderPayrollBonuses() {
+  const mKey = activePayrollMonthKey || getTodayMonthKey();
+  const container = document.getElementById('payrollBonusesListContainer');
+  if (!container) return;
+  const list = payrollBonuses.filter(b => b.monthKey === mKey);
+  if (list.length === 0) {
+    container.innerHTML = `<p class="text-center text-xs text-[var(--muted-foreground)] py-6 font-semibold">Belum ada Bonus/THR pada periode ${formatMonthKeyIndonesian(mKey)}.</p>`;
+    return;
+  }
+  container.innerHTML = list.map(b => `
+    <div class="p-3 rounded-2xl jr-card flex items-center justify-between gap-2">
+      <div>
+        <p class="text-xs font-extrabold">${escapeHtml(b.nama)} • <span class="text-[var(--link)]">${escapeHtml(b.jenis)}</span></p>
+        <p class="text-xs font-mono font-black text-[var(--success)] mt-0.5">${formatRupiah(b.nominal)}</p>
+      </div>
+      <button type="button" onclick="deletePayrollBonus('${b.id}')" class="px-2.5 py-1.5 rounded-xl bg-[#FEE2E2] text-[#991B1B] text-[10px] font-extrabold border border-[#111111] cursor-pointer">Hapus</button>
+    </div>
+  `).join('');
+}
+
+function renderPayrollReportAndTax() {
+  const mKey = activePayrollMonthKey || getTodayMonthKey();
+  const container = document.getElementById('payrollReportSummaryContainer');
+  if (!container) return;
+
+  const byDiv = {};
+  let sumGross = 0, sumPph = 0, sumBpjsEmp = 0, sumBpjsComp = 0, sumNet = 0;
+
+  employees.forEach(emp => {
+    const p = ensurePayrollMonthEntry(mKey, emp);
+    sumGross += p.totalPendapatan;
+    sumPph += Number(p.pph21) || 0;
+    sumBpjsEmp += p.bpjs;
+    sumBpjsComp += Math.round(p.gajiPokok * ((Number(payrollConfig.bpjsCompPercent) || 0) / 100));
+    sumNet += p.gajiBersih;
+
+    if (!byDiv[p.divisi]) byDiv[p.divisi] = { count: 0, net: 0 };
+    byDiv[p.divisi].count += 1;
+    byDiv[p.divisi].net += p.gajiBersih;
+  });
+
+  const divRows = Object.keys(byDiv).map(d => `
+    <div class="flex items-center justify-between text-xs py-1.5 border-b border-dashed border-[var(--card-border)] last:border-0">
+      <span class="font-bold">${escapeHtml(d)} (${byDiv[d].count} org)</span>
+      <span class="font-mono font-extrabold">${formatRupiah(byDiv[d].net)}</span>
+    </div>
+  `).join('');
+
+  container.innerHTML = `
+    <div class="p-3.5 rounded-2xl jr-card space-y-2">
+      <p class="text-xs font-extrabold">📊 Rekap Pengeluaran Per Divisi (${formatMonthKeyIndonesian(mKey)})</p>
+      ${divRows}
+      <div class="flex items-center justify-between text-xs pt-2 border-t-2 border-[var(--border)] font-black">
+        <span>Total Take Home Pay</span>
+        <span class="font-mono text-[var(--success)]">${formatRupiah(sumNet)}</span>
+      </div>
+    </div>
+
+    <div class="p-3.5 rounded-2xl jr-card space-y-2">
+      <p class="text-xs font-extrabold">🏛️ Ringkasan Pajak PPh 21 & Iuran BPJS</p>
+      <div class="flex justify-between text-xs"><span>Total PPh 21 (${payrollConfig.pphPercent || 0}%)</span><strong class="font-mono">${formatRupiah(sumPph)}</strong></div>
+      <div class="flex justify-between text-xs"><span>Total Iuran BPJS Karyawan</span><strong class="font-mono">${formatRupiah(sumBpjsEmp)}</strong></div>
+      <div class="flex justify-between text-xs"><span>Estimasi BPJS Perusahaan (${payrollConfig.bpjsCompPercent || 0}%)</span><strong class="font-mono">${formatRupiah(sumBpjsComp)}</strong></div>
+      <div class="flex justify-between text-xs pt-1.5 border-t border-dashed border-[var(--card-border)]"><span>Total Biaya Perusahaan (Gross + BPJS Prsh)</span><strong class="font-mono text-[#0E4194]">${formatRupiah(sumGross + sumBpjsComp)}</strong></div>
+    </div>
+  `;
+}
+
+function renderPayrollConfigTab() {
+  const pphEl = document.getElementById('cfgPphPercent');
+  const bpjsEmpEl = document.getElementById('cfgBpjsEmpPercent');
+  const bpjsCompEl = document.getElementById('cfgBpjsCompPercent');
+  const roundEl = document.getElementById('cfgRounding');
+  if (pphEl) pphEl.value = payrollConfig.pphPercent ?? 0;
+  if (bpjsEmpEl) bpjsEmpEl.value = payrollConfig.bpjsEmpPercent ?? 3;
+  if (bpjsCompEl) bpjsCompEl.value = payrollConfig.bpjsCompPercent ?? 6.24;
+  if (roundEl) roundEl.value = String(payrollConfig.rounding ?? 1);
+  renderPayrollRates();
+}
+
+function savePayrollGlobalConfig() {
+  payrollConfig.pphPercent = Math.max(0, Number(document.getElementById('cfgPphPercent')?.value) || 0);
+  payrollConfig.bpjsEmpPercent = Math.max(0, Number(document.getElementById('cfgBpjsEmpPercent')?.value) || 0);
+  payrollConfig.bpjsCompPercent = Math.max(0, Number(document.getElementById('cfgBpjsCompPercent')?.value) || 0);
+  payrollConfig.rounding = Math.max(1, Number(document.getElementById('cfgRounding')?.value) || 1);
+  savePayrollExtraToStorage();
+  recalculateAllPayroll();
+  showToast('Pengaturan Pajak, BPJS & Pembulatan disimpan!', 'success');
 }
 
 function renderPayrollRates() {
@@ -5655,34 +6144,13 @@ function renderPayrollRates() {
       <div class="p-3 rounded-2xl bg-[var(--content)] border-2 border-[var(--border)] space-y-2">
         <p class="text-xs font-extrabold text-[var(--foreground)]">Divisi ${div}</p>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
-          <div>
-            <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Gaji Pokok</label>
-            <input type="number" id="pr-${idSafe}-gajiPokok" value="${r.gajiPokok}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" />
-          </div>
-          <div>
-            <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Tunjangan</label>
-            <input type="number" id="pr-${idSafe}-tunjangan" value="${r.tunjangan}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" />
-          </div>
-          <div>
-            <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Makan / Hari</label>
-            <input type="number" id="pr-${idSafe}-uangMakan" value="${r.uangMakan}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" />
-          </div>
-          <div>
-            <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Lembur / Jam</label>
-            <input type="number" id="pr-${idSafe}-tarifLembur" value="${r.tarifLembur}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" />
-          </div>
-          <div>
-            <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Pot. Telat</label>
-            <input type="number" id="pr-${idSafe}-potTelat" value="${r.potTelat}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" />
-          </div>
-          <div>
-            <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Pot. Alpha</label>
-            <input type="number" id="pr-${idSafe}-potAbsen" value="${r.potAbsen}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" />
-          </div>
-          <div class="col-span-2">
-            <label class="block font-bold text-[var(--muted-foreground)] mb-0.5">BPJS / Pot. Tetap</label>
-            <input type="number" id="pr-${idSafe}-bpjs" value="${r.bpjs}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" />
-          </div>
+          <div><label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Gaji Pokok</label><input type="number" id="pr-${idSafe}-gajiPokok" value="${r.gajiPokok}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" /></div>
+          <div><label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Tunjangan</label><input type="number" id="pr-${idSafe}-tunjangan" value="${r.tunjangan}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" /></div>
+          <div><label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Makan / Hari</label><input type="number" id="pr-${idSafe}-uangMakan" value="${r.uangMakan}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" /></div>
+          <div><label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Lembur / Jam</label><input type="number" id="pr-${idSafe}-tarifLembur" value="${r.tarifLembur}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" /></div>
+          <div><label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Pot. Telat</label><input type="number" id="pr-${idSafe}-potTelat" value="${r.potTelat}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" /></div>
+          <div><label class="block font-bold text-[var(--muted-foreground)] mb-0.5">Pot. Alpha</label><input type="number" id="pr-${idSafe}-potAbsen" value="${r.potAbsen}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" /></div>
+          <div class="col-span-2"><label class="block font-bold text-[var(--muted-foreground)] mb-0.5">BPJS / Pot. Tetap</label><input type="number" id="pr-${idSafe}-bpjs" value="${r.bpjs}" class="w-full px-2 py-1.5 font-mono font-bold rounded-lg border border-[var(--border)] bg-[var(--card)]" /></div>
         </div>
       </div>
     `;
@@ -5694,13 +6162,8 @@ async function saveDivisionPayrollDefaults(applyToAll) {
     const idSafe = div.replace(/\s+/g, '_');
     const val = field => Math.max(0, Number(document.getElementById(`pr-${idSafe}-${field}`)?.value) || 0);
     payrollSettings[div] = {
-      gajiPokok: val('gajiPokok'),
-      tunjangan: val('tunjangan'),
-      uangMakan: val('uangMakan'),
-      tarifLembur: val('tarifLembur'),
-      potTelat: val('potTelat'),
-      potAbsen: val('potAbsen'),
-      bpjs: val('bpjs')
+      gajiPokok: val('gajiPokok'), tunjangan: val('tunjangan'), uangMakan: val('uangMakan'),
+      tarifLembur: val('tarifLembur'), potTelat: val('potTelat'), potAbsen: val('potAbsen'), bpjs: val('bpjs')
     };
   });
   savePayrollSettingsToStorage();
@@ -5709,22 +6172,9 @@ async function saveDivisionPayrollDefaults(applyToAll) {
     const mKey = activePayrollMonthKey || getTodayMonthKey();
     employees.forEach(emp => {
       const def = getDivisionPayrollDefault(emp.jabatan);
-      emp.gajiPokok = def.gajiPokok;
-      emp.tunjangan = def.tunjangan;
-      emp.uangMakan = def.uangMakan;
-      emp.tarifLembur = def.tarifLembur;
-      emp.potTelat = def.potTelat;
-      emp.potAbsen = def.potAbsen;
-      emp.bpjs = def.bpjs;
-
+      Object.assign(emp, def);
       const cur = ensurePayrollMonthEntry(mKey, emp);
-      cur.gajiPokok = def.gajiPokok;
-      cur.tunjangan = def.tunjangan;
-      cur.uangMakan = def.uangMakan;
-      cur.tarifLembur = def.tarifLembur;
-      cur.potTelat = def.potTelat;
-      cur.potAbsen = def.potAbsen;
-      cur.bpjs = def.bpjs;
+      Object.assign(cur, def);
       payrollData[mKey][emp.nik.toUpperCase().trim()] = computePayrollItem(cur);
     });
     saveEmployees();
@@ -5771,11 +6221,11 @@ async function pullAttendanceSummaryForPayroll() {
 
     savePayrollDataToStorage();
     renderPayrollSummary();
-    showToast(`Rekap absensi ${formatMonthKeyIndonesian(mKey)} berhasil ditarik dari Sheets!`, 'success');
+    showToast(`Rekap absensi ${formatMonthKeyIndonesian(mKey)} ditarik dari Sheets!`, 'success');
   } catch (err) {
     showToast('Gagal tarik absensi: ' + err.message, 'error');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🔄 Tarik Absensi Sheets'; }
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 Tarik Absensi'; }
   }
 }
 
@@ -5787,22 +6237,51 @@ function recalculateAllPayroll() {
     payrollData[mKey][nik] = computePayrollItem(cur);
   });
   savePayrollDataToStorage();
-  renderPayrollSummary();
+  switchPayrollSubTab(activePayrollSubTab);
   showToast('Semua gaji berhasil dihitung ulang', 'success');
 }
 
 async function savePayrollToSheets(silent = false) {
   savePayrollDataToStorage();
   savePayrollSettingsToStorage();
+  savePayrollExtraToStorage();
   const ok = await pushPayloadToSheets({
     action: 'save_payroll',
     payrollData,
     payrollSettings,
+    payrollRuns,
+    payrollLoans,
+    payrollBonuses,
+    payrollConfig,
     employees
   }, true);
   if (!silent) {
-    if (ok) showToast('Data Payroll berhasil disimpan & disinkronkan ke Sheets!', 'success');
+    if (ok) showToast('Payroll tersimpan di Sheets & dibackup ke GDrive!', 'success');
     else showToast('Payroll tersimpan di perangkat (gagal kirim ke Sheets)', 'info');
+  }
+}
+
+async function backupDatabaseToGDrive() {
+  const btn = document.getElementById('btnBackupGDrive');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Membackup...'; }
+  const cfg = getConfig();
+  try {
+    await savePayrollToSheets(true);
+    const res = await fetch(cfg.webAppUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'backup_drive' })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      showToast('Database JSON & Sheets berhasil dibackup ke folder GDrive!', 'success');
+    } else {
+      showToast('Backup gagal: ' + (data.error || 'cek deploy Apps Script'), 'error');
+    }
+  } catch (e) {
+    showToast('Gagal terhubung ke Apps Script untuk backup GDrive', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '☁️ Backup DB ke GDrive'; }
   }
 }
 
@@ -5838,19 +6317,10 @@ function openEditPayrollModal(nik) {
 function readEditPayrollInputs() {
   const n = id => Math.max(0, Number(document.getElementById(id)?.value) || 0);
   return computePayrollItem({
-    hadir: n('pe-hadir'),
-    telat: n('pe-telat'),
-    alpha: n('pe-alpha'),
-    gajiPokok: n('pe-gajiPokok'),
-    tunjangan: n('pe-tunjangan'),
-    uangMakan: n('pe-uangMakan'),
-    lemburJam: n('pe-lemburJam'),
-    tarifLembur: n('pe-tarifLembur'),
-    bonus: n('pe-bonus'),
-    potTelat: n('pe-potTelat'),
-    potAbsen: n('pe-potAbsen'),
-    bpjs: n('pe-bpjs'),
-    kasbon: n('pe-kasbon'),
+    hadir: n('pe-hadir'), telat: n('pe-telat'), alpha: n('pe-alpha'),
+    gajiPokok: n('pe-gajiPokok'), tunjangan: n('pe-tunjangan'), uangMakan: n('pe-uangMakan'),
+    lemburJam: n('pe-lemburJam'), tarifLembur: n('pe-tarifLembur'), bonus: n('pe-bonus'),
+    potTelat: n('pe-potTelat'), potAbsen: n('pe-potAbsen'), bpjs: n('pe-bpjs'), kasbon: n('pe-kasbon'),
     catatan: (document.getElementById('pe-catatan')?.value || '').trim()
   });
 }
@@ -5871,6 +6341,8 @@ function saveEditedPayrollItem() {
   payrollData[mKey][nik] = {
     ...existing,
     ...calc,
+    _manualBonusOverride: true,
+    _manualKasbonOverride: true,
     updatedAt: new Date().toISOString()
   };
 
@@ -5930,9 +6402,9 @@ function openPayslipModal(nik, monthKey, isEmployeeView = false) {
         <div class="flex justify-between"><span>Tunjangan Jabatan</span><span class="font-mono font-bold">${formatRupiah(item.tunjangan)}</span></div>
         <div class="flex justify-between"><span>Uang Makan (${item.hadir} × ${formatRupiah(item.uangMakan)})</span><span class="font-mono font-bold">${formatRupiah(item.totalUangMakan)}</span></div>
         <div class="flex justify-between"><span>Lembur (${item.lemburJam}j × ${formatRupiah(item.tarifLembur)})</span><span class="font-mono font-bold">${formatRupiah(item.totalLembur)}</span></div>
-        ${item.bonus > 0 ? `<div class="flex justify-between"><span>Bonus / Insentif</span><span class="font-mono font-bold">${formatRupiah(item.bonus)}</span></div>` : ''}
+        ${item.bonus > 0 ? `<div class="flex justify-between"><span>Bonus / THR</span><span class="font-mono font-bold">${formatRupiah(item.bonus)}</span></div>` : ''}
         <div class="flex justify-between pt-1 border-t border-[#111111]/20 font-extrabold">
-          <span>Total Pendapatan</span><span class="font-mono">${formatRupiah(item.totalPendapatan)}</span>
+          <span>Total Pendapatan (Gross)</span><span class="font-mono">${formatRupiah(item.totalPendapatan)}</span>
         </div>
       </div>
 
@@ -5941,7 +6413,8 @@ function openPayslipModal(nik, monthKey, isEmployeeView = false) {
         <div class="flex justify-between"><span>Pot. Terlambat (${item.telat}×)</span><span class="font-mono font-bold">${formatRupiah(item.totalPotTelat)}</span></div>
         <div class="flex justify-between"><span>Pot. Alpha (${item.alpha}h)</span><span class="font-mono font-bold">${formatRupiah(item.totalPotAbsen)}</span></div>
         <div class="flex justify-between"><span>BPJS / Potongan Tetap</span><span class="font-mono font-bold">${formatRupiah(item.bpjs)}</span></div>
-        ${item.kasbon > 0 ? `<div class="flex justify-between"><span>Kasbon / Pinjaman</span><span class="font-mono font-bold">${formatRupiah(item.kasbon)}</span></div>` : ''}
+        ${Number(item.pph21) > 0 ? `<div class="flex justify-between"><span>PPh 21</span><span class="font-mono font-bold">${formatRupiah(item.pph21)}</span></div>` : ''}
+        ${item.kasbon > 0 ? `<div class="flex justify-between"><span>Cicilan Kasbon</span><span class="font-mono font-bold">${formatRupiah(item.kasbon)}</span></div>` : ''}
         <div class="flex justify-between pt-1 border-t border-[#111111]/20 font-extrabold text-[#D92D20]">
           <span>Total Potongan</span><span class="font-mono">- ${formatRupiah(item.totalPotongan)}</span>
         </div>
@@ -5964,9 +6437,7 @@ function openPayslipModal(nik, monthKey, isEmployeeView = false) {
   openModal('payslip');
 }
 
-function printPayslip() {
-  window.print();
-}
+function printPayslip() { window.print(); }
 
 function sendPayslipWhatsApp(emp, item, periodLabel) {
   let phone = String(emp.noHp || '').replace(/[^0-9]/g, '');
@@ -5980,10 +6451,10 @@ function exportPayrollData(fmt) {
   const mKey = activePayrollMonthKey || getTodayMonthKey();
   const sep = fmt === 'tsv' ? '\t' : ',';
   const q = v => (sep === ',' && (String(v).includes(',') || String(v).includes('"'))) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
-  const headers = ['Periode', 'NIK', 'Nama', 'Divisi', 'Hadir', 'Telat', 'Alpha', 'LemburJam', 'GajiPokok', 'Tunjangan', 'UangMakan', 'UangLembur', 'Bonus', 'PotTelat', 'PotAbsen', 'BPJS', 'Kasbon', 'TotalPendapatan', 'TotalPotongan', 'GajiBersih', 'StatusBayar'];
+  const headers = ['Periode', 'NIK', 'Nama', 'Divisi', 'Hadir', 'Telat', 'Alpha', 'LemburJam', 'GajiPokok', 'Tunjangan', 'UangMakan', 'UangLembur', 'Bonus', 'PotTelat', 'PotAbsen', 'BPJS', 'PPh21', 'Kasbon', 'TotalPendapatan', 'TotalPotongan', 'GajiBersih', 'StatusBayar'];
   const rows = employees.map(emp => {
     const p = ensurePayrollMonthEntry(mKey, emp);
-    return [mKey, p.nik, p.nama, p.divisi, p.hadir, p.telat, p.alpha, p.lemburJam, p.gajiPokok, p.tunjangan, p.totalUangMakan, p.totalLembur, p.bonus, p.totalPotTelat, p.totalPotAbsen, p.bpjs, p.kasbon, p.totalPendapatan, p.totalPotongan, p.gajiBersih, p.statusBayar].map(q).join(sep);
+    return [mKey, p.nik, p.nama, p.divisi, p.hadir, p.telat, p.alpha, p.lemburJam, p.gajiPokok, p.tunjangan, p.totalUangMakan, p.totalLembur, p.bonus, p.totalPotTelat, p.totalPotAbsen, p.bpjs, p.pph21 || 0, p.kasbon, p.totalPendapatan, p.totalPotongan, p.gajiBersih, p.statusBayar].map(q).join(sep);
   });
   const content = [headers.map(q).join(sep), ...rows].join('\n');
   const blob = new Blob(['\ufeff' + content], { type: 'text/csv;charset=utf-8;' });
