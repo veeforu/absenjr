@@ -3258,7 +3258,9 @@ async function saveAndTestWebAppUrl() {
   }
 }
 
+let lastPushResponse = null;
 async function pushPayloadToSheets(payload, silent = false) {
+  lastPushResponse = null;
   const cfg = getConfig();
   if (!cfg.webAppUrl) {
     if (!silent) showToast('Tersimpan di memori perangkat ini.', 'info');
@@ -3273,6 +3275,7 @@ async function pushPayloadToSheets(payload, silent = false) {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    lastPushResponse = data;
     if (data.ok) {
       if (!silent) showToast('Tersimpan di Google Sheets & Drive!', 'success');
       return true;
@@ -3740,7 +3743,11 @@ async function captureAttendancePhoto() {
       device: navigator.userAgent.includes('Mobile') ? 'Smartphone' : 'Tablet/PC'
     }, true);
     if (ok) {
-      showToast('Absensi & foto tersimpan di Google Sheets!', 'success');
+      if (lastPushResponse && lastPushResponse.photoError) {
+        showToast('Absensi tersimpan, tapi foto gagal ke Drive: ' + lastPushResponse.photoError, 'info');
+      } else {
+        showToast('Absensi & link foto tersimpan di Google Sheets!', 'success');
+      }
     }
   } finally {
     pendingAttendanceUploads = Math.max(0, pendingAttendanceUploads - 1);
@@ -5474,8 +5481,10 @@ function savePhotoToDrive_(dataUrl, nik, type, dateStr) {
   const base64 = parts.length > 1 ? parts[1] : parts[0];
   const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'image/jpeg', nik + '_' + type + '_' + dateStr + '.jpg');
   const file = folder.createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1000';
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (shareErr) {}
+  return 'https://drive.google.com/file/d/' + file.getId() + '/view';
 }
 
 function upsertAttendanceRow_(ev, photoUrl) {
@@ -5531,18 +5540,22 @@ function readTodayAttendances_(todayStr) {
   const sh = getSS_().getSheetByName(SHEET_PRESENSI);
   const lastRow = sh.getLastRow();
   if (lastRow < 6) return [];
-  const data = sh.getRange(6, 1, lastRow - 5, 21).getValues();
+  const rng = sh.getRange(6, 1, lastRow - 5, 21);
+  const data = rng.getValues();
+  const formulas = rng.getFormulas();
   const out = [];
-  data.forEach(r => {
-    const rDate = r[1] instanceof Date ? Utilities.formatDate(r[1], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(r[1]);
+  data.forEach((r, idx) => {
+    const f = formulas[idx] || [];
+    const pickPhoto = c => String((f[c] && f[c].indexOf('=HYPERLINK') === 0) ? f[c] : (r[c] || ''));
+    const rDate = r[1] instanceof Date ? Utilities.formatDate(r[1], 'Asia/Jakarta', 'yyyy-MM-dd') : String(r[1]);
     if (rDate === todayStr) {
       out.push({
         tanggal: rDate,
         nik: String(r[2] || '').trim(),
-        checkIn: formatTimeGS_(r[8]) || '-', photoIn: String(r[9] || ''),
-        breakStart: formatTimeGS_(r[10]) || '-', photoBreakStart: String(r[11] || ''),
-        breakEnd: formatTimeGS_(r[12]) || '-', photoBreakEnd: String(r[13] || ''),
-        checkOut: formatTimeGS_(r[14]) || '-', photoOut: String(r[15] || ''),
+        checkIn: formatTimeGS_(r[8]) || '-', photoIn: pickPhoto(9),
+        breakStart: formatTimeGS_(r[10]) || '-', photoBreakStart: pickPhoto(11),
+        breakEnd: formatTimeGS_(r[12]) || '-', photoBreakEnd: pickPhoto(13),
+        checkOut: formatTimeGS_(r[14]) || '-', photoOut: pickPhoto(15),
         totalJam: String(r[17] || '-'), status: String(r[18] || 'Tidak Hadir')
       });
     }
