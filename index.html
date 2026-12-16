@@ -5498,15 +5498,16 @@ function ensurePresensiSummaryFormulas_(shP) {
       const label = String(topVals[r][c] || '').trim().toLowerCase();
       let targetFormula = '';
       if (label === 'hadir:' || label === 'hadir') {
-        targetFormula = '=COUNTIF(S6:S,"Hadir")';
+        targetFormula = '=COUNTIF(S6:S;"Hadir")';
       } else if (label === 'terlambat:' || label === 'terlambat') {
-        targetFormula = '=COUNTIF(S6:S,"Terlambat")';
+        targetFormula = '=COUNTIF(S6:S;"Terlambat")';
       } else if (label === 'absen:' || label === 'absen' || label === 'tidak hadir:' || label === 'alpha:') {
-        targetFormula = '=COUNTIF(S6:S,"Tidak Hadir")+COUNTIF(S6:S,"Alpha")+COUNTIF(S6:S,"Absen")';
+        targetFormula = '=COUNTIF(S6:S;"Tidak Hadir")+COUNTIF(S6:S;"Alpha")+COUNTIF(S6:S;"Absen")';
       }
       if (targetFormula) {
         foundAny = true;
-        if (topForms[r][c + 1] !== targetFormula) {
+        const curForm = String(topForms[r][c + 1] || '').replace(/,/g, ';');
+        if (curForm !== targetFormula) {
           shP.getRange(r + 1, c + 2).setFormula(targetFormula);
         }
       }
@@ -5514,9 +5515,9 @@ function ensurePresensiSummaryFormulas_(shP) {
   }
   if (!foundAny) {
     shP.getRange('C4:H4').setValues([['Hadir:', '', 'Terlambat:', '', 'Absen:', '']]);
-    shP.getRange('D4').setFormula('=COUNTIF(S6:S,"Hadir")');
-    shP.getRange('F4').setFormula('=COUNTIF(S6:S,"Terlambat")');
-    shP.getRange('H4').setFormula('=COUNTIF(S6:S,"Tidak Hadir")+COUNTIF(S6:S,"Alpha")+COUNTIF(S6:S,"Absen")');
+    shP.getRange('D4').setFormula('=COUNTIF(S6:S;"Hadir")');
+    shP.getRange('F4').setFormula('=COUNTIF(S6:S;"Terlambat")');
+    shP.getRange('H4').setFormula('=COUNTIF(S6:S;"Tidak Hadir")+COUNTIF(S6:S;"Alpha")+COUNTIF(S6:S;"Absen")');
   }
 }
 
