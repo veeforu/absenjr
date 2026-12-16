@@ -4924,6 +4924,7 @@ function ensureSetup_() {
       'Status', 'Lokasi', 'Perangkat'
     ]]);
   }
+  ensurePresensiSummaryFormulas_(shP);
 
   let shM = ss.getSheetByName(SHEET_MASTER);
   if (!shM) {
@@ -5485,6 +5486,38 @@ function savePhotoToDrive_(dataUrl, nik, type, dateStr) {
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   } catch (shareErr) {}
   return 'https://drive.google.com/file/d/' + file.getId() + '/view';
+}
+
+function ensurePresensiSummaryFormulas_(shP) {
+  if (!shP) return;
+  const topVals = shP.getRange(1, 1, 4, 12).getValues();
+  const topForms = shP.getRange(1, 1, 4, 12).getFormulas();
+  let foundAny = false;
+  for (let r = 0; r < topVals.length; r++) {
+    for (let c = 0; c < topVals[r].length - 1; c++) {
+      const label = String(topVals[r][c] || '').trim().toLowerCase();
+      let targetFormula = '';
+      if (label === 'hadir:' || label === 'hadir') {
+        targetFormula = '=COUNTIF(S6:S,"Hadir")';
+      } else if (label === 'terlambat:' || label === 'terlambat') {
+        targetFormula = '=COUNTIF(S6:S,"Terlambat")';
+      } else if (label === 'absen:' || label === 'absen' || label === 'tidak hadir:' || label === 'alpha:') {
+        targetFormula = '=COUNTIF(S6:S,"Tidak Hadir")+COUNTIF(S6:S,"Alpha")+COUNTIF(S6:S,"Absen")';
+      }
+      if (targetFormula) {
+        foundAny = true;
+        if (topForms[r][c + 1] !== targetFormula) {
+          shP.getRange(r + 1, c + 2).setFormula(targetFormula);
+        }
+      }
+    }
+  }
+  if (!foundAny) {
+    shP.getRange('C4:H4').setValues([['Hadir:', '', 'Terlambat:', '', 'Absen:', '']]);
+    shP.getRange('D4').setFormula('=COUNTIF(S6:S,"Hadir")');
+    shP.getRange('F4').setFormula('=COUNTIF(S6:S,"Terlambat")');
+    shP.getRange('H4').setFormula('=COUNTIF(S6:S,"Tidak Hadir")+COUNTIF(S6:S,"Alpha")+COUNTIF(S6:S,"Absen")');
+  }
 }
 
 function upsertAttendanceRow_(ev, photoUrl) {
