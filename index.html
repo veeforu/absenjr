@@ -285,6 +285,20 @@
       z-index: 10;
       background-color: var(--card);
     }
+    /* Desktop Left Auto-Hide Sidebar */
+    #desktopLeftSidebar {
+      transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.22s ease;
+    }
+    #desktopLeftSidebar.is-collapsed {
+      transform: translateX(calc(-100% + 14px));
+    }
+    #desktopLeftSidebar.is-collapsed .sidebar-handle-icon {
+      transform: rotate(0deg);
+    }
+    #desktopLeftSidebar:not(.is-collapsed) .sidebar-handle-icon {
+      transform: rotate(180deg);
+    }
+
     .roster-table thead th.sticky-col {
       z-index: 20;
       background-color: var(--content);
@@ -1139,96 +1153,93 @@
   </div>
 
   <!-- ════════════════════════════════════════════════════════════════════════ -->
-  <!-- MODAL: SISTEM PAYROLL & PENGGAJIAN KARYAWAN (DESKTOP & MOBILE OPTIMIZED) -->
+  <!-- MODAL: SISTEM PAYROLL & PENGGAJIAN KARYAWAN (COMPACT DESKTOP + MOBILE) -->
   <!-- ════════════════════════════════════════════════════════════════════════ -->
-  <div id="modal-payroll" class="hidden absolute inset-0 z-30 flex flex-col bg-[var(--background)] overflow-hidden">
+  <div id="modal-payroll" class="hidden absolute inset-0 md:fixed md:inset-0 z-30 md:z-35 flex flex-col bg-[var(--background)] overflow-hidden">
     <div class="fade-in flex-1 flex flex-col bg-[var(--background)] overflow-hidden">
-      <!-- Header -->
-      <div class="bg-[var(--content)] border-b-2 border-[var(--border)] flex-shrink-0">
-        <div class="max-w-6xl mx-auto w-full flex items-center justify-between px-3.5 md:px-6 py-2.5">
-          <div class="min-w-0">
+      <!-- Compact Single-Row Header (Mobile: Style Asli, Desktop: Bar Biru Ringkas) -->
+      <div class="bg-[var(--content)] text-[var(--foreground)] md:bg-[#0E4194] md:text-white border-b-2 border-[var(--border)] md:border-[#111111] flex-shrink-0">
+        <div class="max-w-7xl mx-auto w-full flex items-center justify-between gap-2 px-3.5 md:px-5 py-2 flex-wrap">
+          <div class="flex items-center gap-2 min-w-0 flex-wrap">
             <h2 class="text-sm md:text-base font-extrabold truncate">💰 Penggajian & Payroll</h2>
-            <p class="text-[10px] md:text-xs text-[var(--muted-foreground)] font-semibold truncate">Hitung gaji, slip, kasbon, bonus/THR, pajak/BPJS & backup GDrive</p>
+            <input type="month" id="payrollMonthInput" onchange="onPayrollMonthChange()" class="px-2 py-1 text-[11px] font-extrabold rounded-lg border-2 border-[var(--border)] md:border-[#111111] bg-[var(--card)] text-[var(--foreground)] cursor-pointer" />
+            <select id="payrollRunStatusSelect" onchange="changePayrollRunStatus(this.value)" class="px-2 py-1 text-[11px] font-extrabold rounded-lg border-2 border-[#111111] bg-[#FFD426] text-[#111111] cursor-pointer">
+              <option value="draft">📝 Draft</option>
+              <option value="final">🔒 Final</option>
+              <option value="dibayar">✅ Dibayar</option>
+            </select>
           </div>
-          <button onclick="closeModal('payroll')" class="w-8 h-8 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center justify-center cursor-pointer text-[var(--foreground)] text-lg font-bold flex-shrink-0">&times;</button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="backupDatabaseToGDrive()" id="btnBackupGDrive" class="px-2.5 py-1 rounded-lg bg-[#0E4194] text-white md:bg-[#FBBF18] md:text-[#111111] border border-[#111111] text-[10px] md:text-[11px] font-extrabold cursor-pointer whitespace-nowrap hover:opacity-90">
+              ☁️ Backup GDrive
+            </button>
+            <button onclick="closeModal('payroll')" class="w-7 h-7 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] md:bg-white/15 md:hover:bg-white/25 md:border-white/30 md:text-white flex items-center justify-center cursor-pointer text-base font-bold flex-shrink-0" title="Tutup Payroll">&times;</button>
+          </div>
         </div>
       </div>
 
-      <!-- Periode + Status Run + Sub-Tabs -->
+      <!-- Compact Sub-Tabs Row -->
       <div class="border-b-2 border-[var(--card-border)] bg-[var(--card)] flex-shrink-0">
-        <div class="max-w-6xl mx-auto w-full px-3 md:px-6 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-          <div class="flex items-center justify-between md:justify-start gap-2 flex-wrap">
-            <div class="flex items-center gap-1.5">
-              <input type="month" id="payrollMonthInput" onchange="onPayrollMonthChange()" class="px-2.5 py-1.5 text-[11px] md:text-xs font-extrabold rounded-xl border-2 border-[var(--border)] bg-[var(--content)] cursor-pointer" />
-              <select id="payrollRunStatusSelect" onchange="changePayrollRunStatus(this.value)" class="px-2.5 py-1.5 text-[11px] md:text-xs font-extrabold rounded-xl border-2 border-[var(--border)] bg-[#FFD426] text-[#111111] cursor-pointer">
-                <option value="draft">📝 Draft</option>
-                <option value="final">🔒 Final</option>
-                <option value="dibayar">✅ Dibayar</option>
-              </select>
-            </div>
-            <button type="button" onclick="backupDatabaseToGDrive()" id="btnBackupGDrive" class="px-3 py-1.5 rounded-xl bg-[#0E4194] text-white text-[10px] md:text-xs font-extrabold jr-btn cursor-pointer whitespace-nowrap">
-              ☁️ Backup DB ke GDrive
-            </button>
+        <div class="max-w-7xl mx-auto w-full px-3 md:px-5 py-1.5 flex items-center justify-between gap-2 overflow-x-auto scrollbar-hide">
+          <div class="flex gap-1 bg-[var(--content)] p-0.5 rounded-xl border border-[var(--border)]">
+            <button type="button" data-paytab="hitung" onclick="switchPayrollSubTab('hitung')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap bg-[var(--primary)] text-[var(--primary-foreground)]">📊 Hitung Gaji</button>
+            <button type="button" data-paytab="slip" onclick="switchPayrollSubTab('slip')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">🧾 Slip Gaji</button>
+            <button type="button" data-paytab="pinjaman" onclick="switchPayrollSubTab('pinjaman')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">💳 Kasbon</button>
+            <button type="button" data-paytab="bonus" onclick="switchPayrollSubTab('bonus')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">🎁 Bonus & THR</button>
+            <button type="button" data-paytab="laporan" onclick="switchPayrollSubTab('laporan')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">📑 Laporan & Pajak</button>
+            <button type="button" data-paytab="config" onclick="switchPayrollSubTab('config')" class="pay-subtab-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">⚙️ Konfigurasi</button>
           </div>
-
-          <div class="flex gap-1 bg-[var(--content)] p-1 rounded-xl border border-[var(--border)] overflow-x-auto scrollbar-hide">
-            <button type="button" data-paytab="hitung" onclick="switchPayrollSubTab('hitung')" class="pay-subtab-btn px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-extrabold cursor-pointer whitespace-nowrap bg-[var(--primary)] text-[var(--primary-foreground)]">📊 Hitung Gaji</button>
-            <button type="button" data-paytab="slip" onclick="switchPayrollSubTab('slip')" class="pay-subtab-btn px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">🧾 Slip Gaji</button>
-            <button type="button" data-paytab="pinjaman" onclick="switchPayrollSubTab('pinjaman')" class="pay-subtab-btn px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">💳 Kasbon</button>
-            <button type="button" data-paytab="bonus" onclick="switchPayrollSubTab('bonus')" class="pay-subtab-btn px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">🎁 Bonus & THR</button>
-            <button type="button" data-paytab="laporan" onclick="switchPayrollSubTab('laporan')" class="pay-subtab-btn px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">📑 Laporan & Pajak</button>
-            <button type="button" data-paytab="config" onclick="switchPayrollSubTab('config')" class="pay-subtab-btn px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] md:text-xs font-extrabold cursor-pointer whitespace-nowrap text-[var(--muted-foreground)]">⚙️ Konfigurasi</button>
+          <div class="hidden md:flex items-center gap-2 text-[11px] font-mono font-bold">
+            <span class="px-2 py-0.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">Gross: <strong id="payKpiGrossDesk">Rp 0</strong></span>
+            <span class="px-2 py-0.5 rounded-lg bg-[#FEE2E2] text-[#991B1B] border border-[#111111]">Pot: <strong id="payKpiDeductDesk">Rp 0</strong></span>
+            <span class="px-2 py-0.5 rounded-lg bg-[#B9D256]/40 border border-[var(--border)]">Net: <strong id="payKpiTotalDesk" class="text-[var(--success)]">Rp 0</strong></span>
+            <span class="px-2 py-0.5 rounded-lg bg-[#FFD426]/40 border border-[var(--border)]" id="payKpiPaidDesktop">0/0 Lunas</span>
           </div>
         </div>
       </div>
 
       <!-- TAB 1: HITUNG GAJI -->
       <div id="payrollPanel-hitung" class="payroll-tab-panel flex-1 flex flex-col overflow-hidden min-h-0">
-        <div class="border-b-2 border-[var(--card-border)] bg-[var(--content)] flex-shrink-0">
-          <div class="max-w-6xl mx-auto w-full px-3 md:px-6 py-2.5 grid grid-cols-3 md:grid-cols-4 gap-2 md:gap-3">
-            <div class="p-2 md:p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-              <span class="block text-[9px] md:text-[10px] font-bold uppercase text-[var(--muted-foreground)]">Total Gross</span>
-              <span id="payKpiGross" class="text-xs md:text-base font-mono font-black text-[var(--foreground)] truncate block">Rp 0</span>
-            </div>
-            <div class="p-2 md:p-3 rounded-xl bg-[#FEE2E2] border border-[#111111] text-[#991B1B]">
-              <span class="block text-[9px] md:text-[10px] font-bold uppercase opacity-80">Total Potongan</span>
-              <span id="payKpiDeduct" class="text-xs md:text-base font-mono font-black truncate block">Rp 0</span>
-            </div>
-            <div class="p-2 md:p-3 rounded-xl bg-[#B9D256]/40 border border-[var(--border)]">
-              <span class="block text-[9px] md:text-[10px] font-bold uppercase text-[var(--muted-foreground)]">Total Net (THP)</span>
-              <span id="payKpiTotal" class="text-xs md:text-base font-mono font-black text-[var(--success)] truncate block">Rp 0</span>
-            </div>
-            <div class="hidden md:block p-3 rounded-xl bg-[#FFD426]/30 border border-[var(--border)]">
-              <span class="block text-[10px] font-bold uppercase text-[var(--muted-foreground)]">Status Pembayaran</span>
-              <span id="payKpiPaidDesktop" class="text-base font-mono font-black text-[var(--foreground)] truncate block">0 / 0 Lunas</span>
-            </div>
+        <!-- Mobile-only compact KPI -->
+        <div class="md:hidden border-b-2 border-[var(--card-border)] bg-[var(--content)] flex-shrink-0 px-3 py-1.5 grid grid-cols-3 gap-1.5">
+          <div class="p-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+            <span class="block text-[8px] font-bold uppercase text-[var(--muted-foreground)]">Gross</span>
+            <span id="payKpiGross" class="text-[11px] font-mono font-black truncate block">Rp 0</span>
+          </div>
+          <div class="p-1.5 rounded-lg bg-[#FEE2E2] border border-[#111111] text-[#991B1B]">
+            <span class="block text-[8px] font-bold uppercase opacity-80">Potongan</span>
+            <span id="payKpiDeduct" class="text-[11px] font-mono font-black truncate block">Rp 0</span>
+          </div>
+          <div class="p-1.5 rounded-lg bg-[#B9D256]/40 border border-[var(--border)]">
+            <span class="block text-[8px] font-bold uppercase text-[var(--muted-foreground)]">Net (THP)</span>
+            <span id="payKpiTotal" class="text-[11px] font-mono font-black text-[var(--success)] truncate block">Rp 0</span>
           </div>
         </div>
 
         <div class="border-b-2 border-[var(--card-border)] bg-[var(--card)] flex-shrink-0">
-          <div class="max-w-6xl mx-auto w-full px-3 md:px-6 py-2 flex items-center gap-2 flex-wrap">
-            <select id="payrollDivFilter" onchange="renderPayrollSummary()" class="px-2.5 py-1.5 text-[11px] md:text-xs font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)] cursor-pointer">
+          <div class="max-w-7xl mx-auto w-full px-3 md:px-5 py-1.5 flex items-center gap-2 flex-wrap">
+            <select id="payrollDivFilter" onchange="renderPayrollSummary()" class="px-2.5 py-1 text-[11px] font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)] cursor-pointer">
               <option value="">Semua Divisi</option>
             </select>
-            <input id="payrollSearchInput" type="text" placeholder="Cari nama atau NIK karyawan..." oninput="renderPayrollSummary()" class="flex-1 min-w-[140px] max-w-sm px-3 py-1.5 text-[11px] md:text-xs font-semibold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]" />
-            <div class="flex items-center gap-2 ml-auto">
-              <button type="button" onclick="pullAttendanceSummaryForPayroll()" id="btnPullPayrollAtt" class="px-3 py-1.5 rounded-xl bg-[#0E4194] text-white text-[10px] md:text-xs font-extrabold jr-btn cursor-pointer whitespace-nowrap">
+            <input id="payrollSearchInput" type="text" placeholder="Cari nama atau NIK karyawan..." oninput="renderPayrollSummary()" class="flex-1 min-w-[140px] max-w-xs px-2.5 py-1 text-[11px] font-semibold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]" />
+            <div class="flex items-center gap-1.5 ml-auto">
+              <button type="button" onclick="pullAttendanceSummaryForPayroll()" id="btnPullPayrollAtt" class="px-2.5 py-1 rounded-xl bg-[#0E4194] text-white text-[10px] md:text-[11px] font-extrabold jr-btn cursor-pointer whitespace-nowrap">
                 🔄 Tarik Absensi Sheets
               </button>
             </div>
           </div>
         </div>
 
-        <div id="payrollListContainer" class="flex-1 overflow-y-auto p-3 md:p-6 min-h-0"></div>
+        <div id="payrollListContainer" class="flex-1 overflow-y-auto p-3 md:px-5 md:py-3 min-h-0"></div>
       </div>
 
       <!-- TAB 2: SLIP GAJI -->
-      <div id="payrollPanel-slip" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 md:p-6 min-h-0">
-        <div class="max-w-6xl mx-auto w-full space-y-3">
-          <div class="p-3.5 rounded-2xl bg-[#FFD426]/25 border-2 border-[var(--border)] flex items-center justify-between gap-2">
+      <div id="payrollPanel-slip" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 md:p-5 min-h-0">
+        <div class="max-w-7xl mx-auto w-full space-y-3">
+          <div class="p-3 rounded-2xl bg-[#FFD426]/25 border-2 border-[var(--border)] flex items-center justify-between gap-2">
             <div>
               <p class="text-xs md:text-sm font-extrabold">Daftar Slip Gaji Periode <span id="slipPeriodLabel">-</span></p>
-              <p class="text-[10px] md:text-xs text-[var(--muted-foreground)] font-semibold">Ketuk Lihat untuk cetak PDF atau kirim ringkasan via WhatsApp</p>
+              <p class="text-[10px] md:text-xs text-[var(--muted-foreground)] font-semibold">Ketuk Buka Slip untuk cetak PDF atau kirim ringkasan via WhatsApp</p>
             </div>
             <span id="payKpiPaid" class="text-xs font-mono font-black px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">0 / 0</span>
           </div>
@@ -1237,8 +1248,8 @@
       </div>
 
       <!-- TAB 3: KASBON & PINJAMAN -->
-      <div id="payrollPanel-pinjaman" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 md:p-6 min-h-0">
-        <div class="max-w-6xl mx-auto w-full grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+      <div id="payrollPanel-pinjaman" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 md:p-5 min-h-0">
+        <div class="max-w-7xl mx-auto w-full grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
           <div class="md:col-span-4 p-4 rounded-2xl jr-card space-y-3">
             <p class="text-xs md:text-sm font-extrabold">➕ Tambah Pengajuan Kasbon</p>
             <div class="grid grid-cols-2 gap-2">
@@ -1252,7 +1263,7 @@
                 <input id="loanTenorInput" type="number" min="1" max="24" value="2" class="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]" />
               </div>
             </div>
-            <button type="button" onclick="addPayrollLoan()" class="w-full py-2.5 text-xs font-extrabold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] jr-btn cursor-pointer">
+            <button type="button" onclick="addPayrollLoan()" class="w-full py-2 text-xs font-extrabold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] jr-btn cursor-pointer">
               Simpan Kasbon
             </button>
           </div>
@@ -1261,8 +1272,8 @@
       </div>
 
       <!-- TAB 4: BONUS & THR -->
-      <div id="payrollPanel-bonus" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 md:p-6 min-h-0">
-        <div class="max-w-6xl mx-auto w-full grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+      <div id="payrollPanel-bonus" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 md:p-5 min-h-0">
+        <div class="max-w-7xl mx-auto w-full grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
           <div class="md:col-span-4 p-4 rounded-2xl jr-card space-y-3">
             <p class="text-xs md:text-sm font-extrabold">🎁 Tambah Bonus / THR / Insentif</p>
             <div class="grid grid-cols-2 gap-2">
@@ -1281,7 +1292,7 @@
                 <input id="bonusAmountInput" type="number" min="10000" step="25000" placeholder="500000" class="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-xl border-2 border-[var(--border)] bg-[var(--content)]" />
               </div>
             </div>
-            <button type="button" onclick="addPayrollBonus()" class="w-full py-2.5 text-xs font-extrabold rounded-xl bg-[#106B3E] text-white jr-btn cursor-pointer">
+            <button type="button" onclick="addPayrollBonus()" class="w-full py-2 text-xs font-extrabold rounded-xl bg-[#106B3E] text-white jr-btn cursor-pointer">
               Tambahkan ke Periode Ini
             </button>
           </div>
@@ -1290,8 +1301,8 @@
       </div>
 
       <!-- TAB 5: LAPORAN, PPH 21 & BPJS -->
-      <div id="payrollPanel-laporan" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 md:p-6 min-h-0">
-        <div class="max-w-6xl mx-auto w-full space-y-4">
+      <div id="payrollPanel-laporan" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 md:p-5 min-h-0">
+        <div class="max-w-7xl mx-auto w-full space-y-4">
           <div id="payrollReportSummaryContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
           <div class="grid grid-cols-2 md:max-w-md gap-2.5">
             <button type="button" onclick="exportPayrollData('csv')" class="py-2.5 text-xs font-extrabold rounded-xl bg-[var(--card)] jr-btn cursor-pointer">📥 Export CSV</button>
@@ -1300,9 +1311,9 @@
         </div>
       </div>
 
-      <!-- TAB 6: KONFIGURASI PAYROLL (TARIF DIVISI, PAJAK, BPJS, PEMBULATAN) -->
-      <div id="payrollPanel-config" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 md:p-6 min-h-0">
-        <div class="max-w-6xl mx-auto w-full grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+      <!-- TAB 6: KONFIGURASI PAYROLL -->
+      <div id="payrollPanel-config" class="payroll-tab-panel hidden flex-1 overflow-y-auto p-3 md:p-5 min-h-0">
+        <div class="max-w-7xl mx-auto w-full grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
           <div class="md:col-span-4 p-4 rounded-2xl jr-card space-y-3">
             <p class="text-xs md:text-sm font-extrabold">⚖️ Pajak (PPh 21), BPJS & Pembulatan</p>
             <div class="grid grid-cols-2 gap-2.5 text-[10px]">
@@ -1327,7 +1338,7 @@
                 </select>
               </div>
             </div>
-            <button type="button" onclick="savePayrollGlobalConfig()" class="w-full py-2.5 text-xs font-extrabold rounded-xl bg-[#0E4194] text-white jr-btn cursor-pointer">
+            <button type="button" onclick="savePayrollGlobalConfig()" class="w-full py-2 text-xs font-extrabold rounded-xl bg-[#0E4194] text-white jr-btn cursor-pointer">
               Simpan Pengaturan Pajak & BPJS
             </button>
           </div>
@@ -1339,10 +1350,10 @@
             </div>
             <div id="payrollDivisionRatesContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
             <div class="flex gap-2 pt-1">
-              <button type="button" onclick="saveDivisionPayrollDefaults(false)" class="flex-1 py-2.5 text-xs font-extrabold rounded-xl bg-[#0E4194] text-white jr-btn cursor-pointer">
+              <button type="button" onclick="saveDivisionPayrollDefaults(false)" class="flex-1 py-2 text-xs font-extrabold rounded-xl bg-[#0E4194] text-white jr-btn cursor-pointer">
                 💾 Simpan Standar
               </button>
-              <button type="button" onclick="saveDivisionPayrollDefaults(true)" class="flex-1 py-2.5 text-xs font-extrabold rounded-xl bg-[#FFD426] text-[#111111] jr-btn cursor-pointer">
+              <button type="button" onclick="saveDivisionPayrollDefaults(true)" class="flex-1 py-2 text-xs font-extrabold rounded-xl bg-[#FFD426] text-[#111111] jr-btn cursor-pointer">
                 ⚡ Terapkan ke Semua
               </button>
             </div>
@@ -1350,13 +1361,13 @@
         </div>
       </div>
 
-      <!-- Footer Simpan -->
+      <!-- Compact Footer Simpan -->
       <div class="border-t-2 border-[var(--border)] bg-[var(--card)] flex-shrink-0">
-        <div class="max-w-6xl mx-auto w-full px-3 md:px-6 py-2.5 flex gap-2 justify-end">
-          <button type="button" onclick="recalculateAllPayroll()" class="px-4 py-2.5 text-xs font-extrabold rounded-xl bg-[#FFD426] text-[#111111] jr-btn cursor-pointer">
+        <div class="max-w-7xl mx-auto w-full px-3 md:px-5 py-2 flex gap-2 justify-end">
+          <button type="button" onclick="recalculateAllPayroll()" class="px-3.5 py-2 text-xs font-extrabold rounded-xl bg-[#FFD426] text-[#111111] jr-btn cursor-pointer">
             ⚡ Hitung Ulang
           </button>
-          <button type="button" onclick="savePayrollToSheets(false)" class="flex-1 md:flex-none md:px-6 py-2.5 text-xs font-extrabold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] jr-btn cursor-pointer">
+          <button type="button" onclick="savePayrollToSheets(false)" class="flex-1 md:flex-none md:px-5 py-2 text-xs font-extrabold rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] jr-btn cursor-pointer">
             💾 Simpan Payroll & Sync Sheets
           </button>
         </div>
@@ -1366,8 +1377,8 @@
 
     </div>
 
-    <!-- Compact Bottom Action Bar (Mode Admin) -->
-    <nav class="flex-shrink-0 z-40 bg-[var(--card)] border-t-2 border-[#111111] safe-bottom">
+    <!-- Compact Bottom Action Bar (Mobile Only) -->
+    <nav class="md:hidden flex-shrink-0 z-40 bg-[var(--card)] border-t-2 border-[#111111] safe-bottom">
       <div class="grid grid-cols-6 items-center px-1 py-1 max-w-md mx-auto">
         <button onclick="openDivisionScheduleModal()" class="flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl cursor-pointer hover:bg-[var(--content)] active:scale-95 transition-transform">
           <svg class="w-[18px] h-[18px] text-[#F25019]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -1396,6 +1407,59 @@
         </button>
       </div>
     </nav>
+
+    <!-- Desktop Left Auto-Hide Sidebar -->
+    <aside id="desktopLeftSidebar" class="hidden md:flex fixed left-0 top-3 bottom-3 z-50 w-52 is-collapsed bg-[var(--card)] border-2 border-l-0 border-[#111111] rounded-r-2xl shadow-[4px_4px_0_var(--ink-shadow)] flex-col justify-between py-3 pl-3 pr-4"
+      onmouseenter="expandDesktopSidebar()" onmouseleave="scheduleCollapseDesktopSidebar()">
+      <!-- Edge Auto-Hide Handle -->
+      <button type="button" onclick="toggleDesktopSidebarPin()" title="Buka / Kunci Menu Kiri"
+        class="absolute -right-4 top-1/2 -translate-y-1/2 w-5 h-16 rounded-r-xl bg-[#FBBF18] text-[#111111] border-2 border-l-0 border-[#111111] shadow-[2px_2px_0_#111111] flex items-center justify-center cursor-pointer">
+        <span class="sidebar-handle-icon text-xs font-black transition-transform duration-200">›</span>
+      </button>
+
+      <div class="space-y-1.5 overflow-y-auto pr-1">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b-2 border-dashed border-[var(--card-border)]">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted-foreground)]">Menu Admin</span>
+          <button type="button" id="desktopSidebarPinBtn" onclick="toggleDesktopSidebarPin()" class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-[var(--content)] border border-[var(--border)] cursor-pointer" title="Kunci agar tetap terbuka">
+            📌 Auto
+          </button>
+        </div>
+
+        <button onclick="openAddEmployeeModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold jr-btn cursor-pointer mb-2">
+          <span class="text-sm font-black">+</span>
+          <span>Tambah Karyawan</span>
+        </button>
+
+        <button onclick="openDivisionScheduleModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--content)] text-xs font-extrabold text-[var(--foreground)] cursor-pointer transition-colors text-left">
+          <span>📅</span>
+          <span>Jadwal Bulanan</span>
+        </button>
+
+        <button onclick="openPayrollModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--content)] text-xs font-extrabold text-[var(--foreground)] cursor-pointer transition-colors text-left">
+          <span>💰</span>
+          <span>Sistem Payroll</span>
+        </button>
+
+        <button onclick="openModal('import')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--content)] text-xs font-bold text-[var(--foreground)] cursor-pointer transition-colors text-left">
+          <span>🔗</span>
+          <span>Koneksi Sheets</span>
+        </button>
+
+        <button onclick="openModal('export')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--content)] text-xs font-bold text-[var(--foreground)] cursor-pointer transition-colors text-left">
+          <span>⬇️</span>
+          <span>Export Laporan</span>
+        </button>
+
+        <button onclick="openKioskToolsMenu()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--content)] text-xs font-bold text-[var(--foreground)] cursor-pointer transition-colors text-left">
+          <span>⚙️</span>
+          <span>Kelola Kios</span>
+        </button>
+      </div>
+
+      <div class="pt-2 border-t-2 border-dashed border-[var(--card-border)] text-[10px] text-[var(--muted-foreground)] font-semibold">
+        Arahkan kursor ke tepi kiri untuk membuka menu
+      </div>
+    </aside>
   </div>
 
   <!-- ════════════════════════════════════════════════════════════════════════ -->
@@ -5960,8 +6024,11 @@ function renderPayrollSummary() {
   document.getElementById('payKpiGross').textContent = formatRupiah(totalGross);
   document.getElementById('payKpiDeduct').textContent = formatRupiah(totalDeduct);
   document.getElementById('payKpiTotal').textContent = formatRupiah(totalNet);
+  const gD = document.getElementById('payKpiGrossDesk'); if (gD) gD.textContent = formatRupiah(totalGross);
+  const dD = document.getElementById('payKpiDeductDesk'); if (dD) dD.textContent = formatRupiah(totalDeduct);
+  const tD = document.getElementById('payKpiTotalDesk'); if (tD) tD.textContent = formatRupiah(totalNet);
   const deskPaidEl = document.getElementById('payKpiPaidDesktop');
-  if (deskPaidEl) deskPaidEl.textContent = `${paidCount} / ${employees.length} Lunas`;
+  if (deskPaidEl) deskPaidEl.textContent = `${paidCount}/${employees.length} Lunas`;
 
   if (cards.length === 0) {
     listEl.innerHTML = '<div class="max-w-6xl mx-auto w-full"><p class="text-center text-xs text-[var(--muted-foreground)] py-10 font-semibold">Tidak ada karyawan yang sesuai filter.</p></div>';
@@ -6592,6 +6659,38 @@ async function refreshMyPayrollFromSheets() {
   await syncNowWithSheets(false);
   if (loggedInUser) renderEmployeePayrollCard(loggedInUser, new Date());
   showToast('Data payroll diperbarui', 'success');
+}
+
+
+let desktopSidebarPinned = false;
+let desktopSidebarHideTimer = null;
+
+function expandDesktopSidebar() {
+  if (desktopSidebarHideTimer) { clearTimeout(desktopSidebarHideTimer); desktopSidebarHideTimer = null; }
+  const sb = document.getElementById('desktopLeftSidebar');
+  if (sb) sb.classList.remove('is-collapsed');
+}
+
+function scheduleCollapseDesktopSidebar() {
+  if (desktopSidebarPinned) return;
+  if (desktopSidebarHideTimer) clearTimeout(desktopSidebarHideTimer);
+  desktopSidebarHideTimer = setTimeout(() => {
+    const sb = document.getElementById('desktopLeftSidebar');
+    if (sb && !desktopSidebarPinned) sb.classList.add('is-collapsed');
+  }, 220);
+}
+
+function toggleDesktopSidebarPin() {
+  desktopSidebarPinned = !desktopSidebarPinned;
+  const sb = document.getElementById('desktopLeftSidebar');
+  const btn = document.getElementById('desktopSidebarPinBtn');
+  if (desktopSidebarPinned) {
+    if (sb) sb.classList.remove('is-collapsed');
+    if (btn) btn.textContent = '📌 Terkunci';
+  } else {
+    if (btn) btn.textContent = '📌 Auto';
+    scheduleCollapseDesktopSidebar();
+  }
 }
 
 // ════════════════════════════════════════════════════════════════════════════
