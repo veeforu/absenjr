@@ -4743,7 +4743,7 @@ function highlightText(t, q) {
 const APPS_SCRIPT_TEMPLATE = `/**
  * BACKEND GOOGLE APPS SCRIPT - ABSENSI JIWA RAGA (SHEET-FIRST / QUERY)
  * - Tidak memakai Pivot_Jadwal_Divisi.
- * - Setiap sheet Jadwal_<Divisi> otomatis menarik NIK, Nama, dan Posisi dari Master_Karyawan
+ * - Setiap sheet Jadwal_<Divisi> otomatis menarik NIK, Nama, dan Jabatan (kolom E) dari Master_Karyawan
  *   menggunakan rumus QUERY (pemisah argumen rumus: titik koma ';').
  * - Leader/PIC mengisi manual tanggal 1-31 di sheet Jadwal_<Divisi> masing-masing -> otomatis tampil di HTML.
  * - Sheet Jadwal_bulanan 100% berbasis rumus QUERY gabungan dari semua sheet Jadwal_<Divisi>
@@ -5051,20 +5051,30 @@ function ensureSetup_() {
   ensurePresensiSummaryFormulas_(shP);
 
   let shM = ss.getSheetByName(SHEET_MASTER);
+  const MASTER_HEADERS = [[
+    'No', 'NIK', 'Nama Karyawan', 'Divisi', 'Jabatan', 'Shift Default',
+    'PIN', 'No WhatsApp', 'JadwalMasuk', 'JadwalKeluar',
+    'GajiPokok', 'Tunjangan', 'UangMakan', 'TarifLembur',
+    'PotTelat', 'PotAbsen', 'BPJS'
+  ]];
   if (!shM) {
     shM = ss.insertSheet(SHEET_MASTER);
-    shM.getRange('A1:Q1').setValues([[
-      'No', 'NIK', 'Nama', 'Divisi', 'Shift', 'PIN', 'NoHP',
-      'JadwalMasuk', 'JadwalKeluar', 'GajiPokok', 'Tunjangan',
-      'UangMakan', 'TarifLembur', 'PotTelat', 'PotAbsen', 'BPJS', 'Posisi'
-    ]]).setFontWeight('bold').setBackground('#0E4194').setFontColor('#FFFFFF');
+    shM.getRange('A1:Q1').setValues(MASTER_HEADERS)
+      .setFontWeight('bold').setBackground('#0E4194').setFontColor('#FFFFFF');
     shM.setFrozenRows(1);
   } else {
-    if (!shM.getRange('J1').getValue()) {
-      shM.getRange('J1:P1').setValues([['GajiPokok', 'Tunjangan', 'UangMakan', 'TarifLembur', 'PotTelat', 'PotAbsen', 'BPJS']]);
-    }
-    if (!shM.getRange('Q1').getValue()) {
-      shM.getRange('Q1').setValue('Posisi').setFontWeight('bold');
+    // Pastikan header A1:Q1 sesuai susunan data sebenarnya di Master_Karyawan
+    // tanpa menggeser atau menghapus nominal gaji pada baris 2 ke bawah.
+    shM.getRange('A1:Q1').setValues(MASTER_HEADERS)
+      .setFontWeight('bold').setBackground('#0E4194').setFontColor('#FFFFFF');
+    // Bersihkan header duplikat 'BPJS' di kolom R1:S1 (jika R2:S kosong isinya)
+    if (typeof shM.getMaxColumns === 'function' && shM.getMaxColumns() >= 19) {
+      const lastR = Math.max(shM.getLastRow(), 2);
+      const extraData = lastR >= 2 ? shM.getRange(2, 18, lastR - 1, 2).getValues() : [];
+      const hasExtraData = extraData.some(row => row.some(v => v !== '' && v !== null && v !== undefined));
+      if (!hasExtraData) {
+        shM.getRange('R1:S1').clearContent();
+      }
     }
   }
 
@@ -5116,7 +5126,7 @@ function buildDivisionGuideText_(divName) {
     line2: 'ALUR KERJA: Leader / PIC mengisi manual kolom Tanggal (1–31) dengan kode P / S / LS / OFF / CUTI. Data otomatis tampil di HTML & dirangkum oleh Jadwal_bulanan.',
     line3: 'KODE SHIFT:  P (Pagi) = ' + plan.P.masuk + '–' + plan.P.keluar + ' (Tol. ' + plan.P.toleransi + ' mnt)   |   S (Siang) = ' + plan.S.masuk + '–' + plan.S.keluar + ' (Tol. ' + plan.S.toleransi + ' mnt)   |   LS (Long Shift) = ' + plan.LS.masuk + '–' + plan.LS.keluar + ' (Tol. ' + plan.LS.toleransi + ' mnt)',
     line4: 'KODE LIBUR:  OFF = Libur Mingguan / Tidak Wajib Absen   |   CUTI = Cuti Resmi   |   Kosong = Belum Dijadwalkan',
-    line5: 'PERATURAN:  (1) Kolom Bulan (A), NIK (B), Nama (C), dan Posisi (D) otomatis ditarik lewat rumus QUERY dari Master_Karyawan — JANGAN diedit/dihapus!  (2) Jangan edit kolom rekap AJ–AP.  (3) Karyawan/divisi baru otomatis muncul.'
+    line5: 'PERATURAN:  (1) Kolom Bulan (A), NIK (B), Nama (C), dan Jabatan (D) otomatis ditarik lewat rumus QUERY dari Master_Karyawan — JANGAN diedit/dihapus!  (2) Jangan edit kolom rekap AJ–AP.  (3) Karyawan/divisi baru otomatis muncul.'
   };
 }
 
@@ -5168,7 +5178,7 @@ function ensureDivisionScheduleSheet_(ss, divName) {
     writeBannerRow_(4, 'KODE LIBUR', guide.line4, '#F1F5F9', '#334155', 9, false);
     writeBannerRow_(5, 'PERATURAN', guide.line5, '#FEE2E2', '#991B1B', 9, true);
 
-    const headers = ['Bulan', 'NIK', 'Nama', 'Posisi'];
+    const headers = ['Bulan', 'NIK', 'Nama', 'Jabatan'];
     for (let d = 1; d <= 31; d++) headers.push(String(d));
     headers.push('Total P', 'Total S', 'Total LS', 'Total OFF', 'Total CUTI', 'Total Kerja', 'Total Libur');
 
@@ -5190,7 +5200,7 @@ function ensureDivisionScheduleSheet_(ss, divName) {
     sh.setColumnWidth(1, 90);  // Bulan
     sh.setColumnWidth(2, 95);  // NIK
     sh.setColumnWidth(3, 175); // Nama
-    sh.setColumnWidth(4, 135); // Posisi
+    sh.setColumnWidth(4, 145); // Jabatan
     for (let c = 5; c <= 35; c++) sh.setColumnWidth(c, 36);
     for (let c = 36; c <= 42; c++) sh.setColumnWidth(c, 74);
 
@@ -5207,7 +5217,7 @@ function ensureDivisionScheduleSheet_(ss, divName) {
       sh.setConditionalFormatRules(rules);
     } catch (e) {}
 
-    // Terapkan rumus otomatis A8 (Bulan), B8 (QUERY NIK/Nama/Posisi), dan rekap AJ8:AP107
+    // Terapkan rumus otomatis A8 (Bulan), B8 (QUERY NIK/Nama/Jabatan), dan rekap AJ8:AP107
     applyDivisionSheetFormulas_(sh, divName);
 
     // Pulihkan input manual lama jika ada (sesuaikan urutan NIK dari Master_Karyawan)
@@ -5235,6 +5245,9 @@ function ensureDivisionScheduleSheet_(ss, divName) {
     writeBannerRow_(3, 'KODE SHIFT', guide.line3, '#DBEAFE', '#0E4194', 9, true);
     writeBannerRow_(4, 'KODE LIBUR', guide.line4, '#F1F5F9', '#334155', 9, false);
     writeBannerRow_(5, 'PERATURAN', guide.line5, '#FEE2E2', '#991B1B', 9, true);
+    // Pastikan header kolom D baris 7 berubah dari 'Posisi' menjadi 'Jabatan'
+    sh.getRange(ROSTER_HEADER_ROW, 4).setValue('Jabatan');
+    sh.setColumnWidth(4, 145);
     try { sh.setFrozenColumns(4); } catch (e) {}
 
     // WAJIB: Bersihkan sisa teks statis di A8:D107 dan pasang ulang rumus otomatis
@@ -5290,7 +5303,7 @@ function applyDivisionSheetFormulas_(sh, divName) {
 
   // Regex MATCHES tahan spasi berlebih & beda huruf besar/kecil pada kolom D Master_Karyawan
   const regexDiv = '^\\\\s*' + escapeQueryRegex_(divName) + '\\\\s*$';
-  const queryClause = "SELECT B, C, Q WHERE LOWER(D) MATCHES '" + regexDiv + "' AND B IS NOT NULL LABEL B '', C '', Q ''";
+  const queryClause = "SELECT B, C, E WHERE LOWER(D) MATCHES '" + regexDiv + "' AND B IS NOT NULL LABEL B '', C '', E ''";
 
   const a8Semi = '=ARRAYFORMULA(IF(B' + ROSTER_START_ROW + ':B' + endRow + '="";"";TEXT(TODAY();"yyyy-mm")))';
   const a8Comma = '=ARRAYFORMULA(IF(B' + ROSTER_START_ROW + ':B' + endRow + '="","",TEXT(TODAY(),"yyyy-mm")))';
@@ -5335,7 +5348,10 @@ function rebuildJadwalMainFormula_(empList) {
   sh.getRange(2, 5, 1, totalCols - 4).merge().setValue('OTOMATIS DARI RUMUS QUERY: Sheet ini hanya untuk melihat rangkuman dari setiap sheet Jadwal_<Divisi>. JANGAN diedit manual — edit langsung di sheet divisi masing-masing.')
     .setFontWeight('bold').setFontSize(9).setBackground('#FFD426').setFontColor('#111111').setHorizontalAlignment('left');
 
-  const headers = ['Bulan', 'NIK', 'Nama', 'Posisi'];
+  // Bersihkan baris 3 jika ada sisa data nyasar di atas header baris 4
+  sh.getRange(3, 1, 1, totalCols).clearContent();
+
+  const headers = ['Bulan', 'NIK', 'Nama', 'Jabatan'];
   for (let d = 1; d <= 31; d++) headers.push(String(d));
   headers.push('Total P', 'Total S', 'Total LS', 'Total OFF', 'Total CUTI', 'Total Kerja', 'Total Libur');
   sh.getRange(4, 1, 1, headers.length).setValues([headers])
@@ -5346,12 +5362,24 @@ function rebuildJadwalMainFormula_(empList) {
     sh.getRange(5, 1, Math.max(1, sh.getLastRow() - 4), totalCols).clearContent();
   }
 
+  // Ambil nama sheet divisi yang BENAR-BENAR ada di spreadsheet (aman untuk spasi & karakter '&')
   const allDivs = getAllDivisions_(empList || readEmployees_());
   const endRow = ROSTER_START_ROW + ROSTER_MAX_ROWS - 1;
-  const ranges = allDivs.map(div => "'" + getDivisionSheetName_(div) + "'!A" + ROSTER_START_ROW + ":AP" + endRow);
-  const querySemi = '=IFERROR(QUERY({' + ranges.join(';') + '};"SELECT * WHERE Col2 IS NOT NULL ORDER BY Col1, Col2";0);"")';
-  const queryComma = '=IFERROR(QUERY({' + ranges.join(';') + '},"SELECT * WHERE Col2 IS NOT NULL ORDER BY Col1, Col2",0),"")';
-  setFormulaWithFallback_(sh.getRange('A5'), querySemi, queryComma);
+  const usedNames = {};
+  const ranges = [];
+  allDivs.forEach(div => {
+    const targetSh = findSheetFlexible_(ss, getDivisionSheetName_(div));
+    if (!targetSh) return;
+    const actualName = targetSh.getName();
+    if (usedNames[actualName]) return;
+    usedNames[actualName] = true;
+    ranges.push("'" + actualName.replace(/'/g, "''") + "'!A" + ROSTER_START_ROW + ":AP" + endRow);
+  });
+  if (ranges.length > 0) {
+    const querySemi = '=IFERROR(QUERY({' + ranges.join(';') + '};"SELECT * WHERE Col2 IS NOT NULL ORDER BY Col1, Col2";0);"")';
+    const queryComma = '=IFERROR(QUERY({' + ranges.join(';') + '},"SELECT * WHERE Col2 IS NOT NULL ORDER BY Col1, Col2",0),"")';
+    setFormulaWithFallback_(sh.getRange('A5'), querySemi, queryComma);
+  }
 
   sh.setFrozenRows(4);
   sh.setFrozenColumns(4);
@@ -5375,7 +5403,7 @@ function extractDivisionSheetRows_(sh, fallbackDiv) {
   const bIdx = headers.indexOf('bulan');
   const nIdx = headers.indexOf('nik');
   const nmIdx = headers.indexOf('nama');
-  const posIdx = headers.indexOf('posisi');
+  const posIdx = headers.indexOf('jabatan') !== -1 ? headers.indexOf('jabatan') : headers.indexOf('posisi');
   if (nIdx === -1) return out;
 
   const fallbackMonth = Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
@@ -5512,20 +5540,20 @@ function readEmployees_() {
       no: Number(r[0]) || list.length + 1,
       nik: String(r[1] || '').trim(),
       nama: String(r[2] || '').trim(),
-      jabatan: String(r[3] || 'Kitchen').trim(),
-      shift: String(r[4] || 'P').trim(),
-      pin: String(r[5] || '123456').trim(),
-      noHp: String(r[6] || '').trim(),
-      jadwalMasuk: formatTimeGS_(r[7]) || '08:00',
-      jadwalKeluar: formatTimeGS_(r[8]) || '16:00',
-      gajiPokok: r[9] !== '' && r[9] !== undefined ? Number(r[9]) : undefined,
-      tunjangan: r[10] !== '' && r[10] !== undefined ? Number(r[10]) : undefined,
-      uangMakan: r[11] !== '' && r[11] !== undefined ? Number(r[11]) : undefined,
-      tarifLembur: r[12] !== '' && r[12] !== undefined ? Number(r[12]) : undefined,
-      potTelat: r[13] !== '' && r[13] !== undefined ? Number(r[13]) : undefined,
-      potAbsen: r[14] !== '' && r[14] !== undefined ? Number(r[14]) : undefined,
-      bpjs: r[15] !== '' && r[15] !== undefined ? Number(r[15]) : undefined,
-      posisi: String(r[16] || '').trim()
+      jabatan: String(r[3] || 'Kitchen').trim(),     // Kolom D: Divisi
+      posisi: String(r[4] || '').trim(),             // Kolom E: Jabatan
+      shift: String(r[5] || 'P').trim(),             // Kolom F: Shift Default
+      pin: String(r[6] || '123456').trim(),          // Kolom G: PIN
+      noHp: String(r[7] || '').trim(),               // Kolom H: No WhatsApp
+      jadwalMasuk: formatTimeGS_(r[8]) || '08:00',   // Kolom I: JadwalMasuk
+      jadwalKeluar: formatTimeGS_(r[9]) || '16:00',  // Kolom J: JadwalKeluar
+      gajiPokok: r[10] !== '' && r[10] !== undefined ? Number(r[10]) : undefined,    // Kolom K: GajiPokok
+      tunjangan: r[11] !== '' && r[11] !== undefined ? Number(r[11]) : undefined,    // Kolom L: Tunjangan
+      uangMakan: r[12] !== '' && r[12] !== undefined ? Number(r[12]) : undefined,    // Kolom M: UangMakan
+      tarifLembur: r[13] !== '' && r[13] !== undefined ? Number(r[13]) : undefined,  // Kolom N: TarifLembur
+      potTelat: r[14] !== '' && r[14] !== undefined ? Number(r[14]) : undefined,     // Kolom O: PotTelat
+      potAbsen: r[15] !== '' && r[15] !== undefined ? Number(r[15]) : undefined,     // Kolom P: PotAbsen
+      bpjs: r[16] !== '' && r[16] !== undefined ? Number(r[16]) : undefined          // Kolom Q: BPJS
     });
   }
   return list;
@@ -5590,12 +5618,21 @@ function upsertEmployee_(emp, oldNik) {
   const nikUp = String(emp.nik || '').toUpperCase().trim();
   const oldNikUp = String(oldNik || '').toUpperCase().trim();
   const rowData = [
-    emp.no || rows.length, nikUp, emp.nama || '', emp.jabatan || 'Kitchen',
-    emp.shift || 'P', emp.pin || '123456', emp.noHp || '',
-    emp.jadwalMasuk || '08:00', emp.jadwalKeluar || '16:00',
-    Number(emp.gajiPokok || 0), Number(emp.tunjangan || 0), Number(emp.uangMakan || 0),
-    Number(emp.tarifLembur || 0), Number(emp.potTelat || 0), Number(emp.potAbsen || 0),
-    Number(emp.bpjs || 0), emp.posisi || ''
+    emp.no || rows.length, nikUp, emp.nama || '',
+    emp.jabatan || 'Kitchen',        // Kolom D: Divisi
+    emp.posisi || '',                // Kolom E: Jabatan
+    emp.shift || 'P',                // Kolom F: Shift Default
+    emp.pin || '123456',             // Kolom G: PIN
+    emp.noHp || '',                  // Kolom H: No WhatsApp
+    emp.jadwalMasuk || '08:00',      // Kolom I: JadwalMasuk
+    emp.jadwalKeluar || '16:00',     // Kolom J: JadwalKeluar
+    Number(emp.gajiPokok || 0),      // Kolom K: GajiPokok
+    Number(emp.tunjangan || 0),      // Kolom L: Tunjangan
+    Number(emp.uangMakan || 0),      // Kolom M: UangMakan
+    Number(emp.tarifLembur || 0),    // Kolom N: TarifLembur
+    Number(emp.potTelat || 0),       // Kolom O: PotTelat
+    Number(emp.potAbsen || 0),       // Kolom P: PotAbsen
+    Number(emp.bpjs || 0)            // Kolom Q: BPJS
   ];
   let updated = false;
   for (let i = 1; i < rows.length; i++) {
