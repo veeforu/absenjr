@@ -4788,10 +4788,10 @@ function onOpen() {
 
 function menuRebuildDivisionSheets() {
   ensureSetup_();
+  const ss = getSS_();
   const emps = readEmployees_();
-  getAllDivisions_(emps).forEach(div => ensureDivisionScheduleSheet_(getSS_(), div));
-  rebuildJadwalMainFormula_(emps);
-  SpreadsheetApp.getActiveSpreadsheet().toast('Semua sheet divisi (QUERY) & Jadwal_bulanan berhasil diperbarui!', 'Selesai', 5);
+  const divs = getAllDivisions_(emps);
+  ss.toast('Semua ' + divs.length + ' sheet divisi (A–D otomatis dari QUERY Master_Karyawan) & Jadwal_bulanan berhasil diperbarui!', 'Selesai', 6);
 }
 
 function menuRebuildMainQuery() {
@@ -5207,29 +5207,8 @@ function ensureDivisionScheduleSheet_(ss, divName) {
       sh.setConditionalFormatRules(rules);
     } catch (e) {}
 
-    // Rumus pemisah ';' — Otomatis ambil Bulan (A8), NIK/Nama/Posisi via QUERY (B8), dan Rekap Shift (AJ8:AP107)
-    const endRow = ROSTER_START_ROW + ROSTER_MAX_ROWS - 1;
-    const escapedDiv = String(divName || '').toLowerCase().replace(/'/g, "''");
-    sh.getRange(ROSTER_START_ROW, 1).setFormula(
-      '=ARRAYFORMULA(IF(B' + ROSTER_START_ROW + ':B' + endRow + '="";"";TEXT(TODAY();"yyyy-mm")))'
-    );
-    sh.getRange(ROSTER_START_ROW, 2).setFormula(
-      '=IFERROR(QUERY(Master_Karyawan!$A$2:$Q;"SELECT B, C, Q WHERE LOWER(D) = \\'' + escapedDiv + '\\' AND B IS NOT NULL LABEL B \\'\\', C \\'\\', Q \\'\\'";0);"")'
-    );
-
-    const recapFormulas = [];
-    for (let r = ROSTER_START_ROW; r <= endRow; r++) {
-      recapFormulas.push([
-        '=IF(B' + r + '="";"";COUNTIF(E' + r + ':AI' + r + ';"P"))',
-        '=IF(B' + r + '="";"";COUNTIF(E' + r + ':AI' + r + ';"S"))',
-        '=IF(B' + r + '="";"";COUNTIF(E' + r + ':AI' + r + ';"LS"))',
-        '=IF(B' + r + '="";"";COUNTIF(E' + r + ':AI' + r + ';"OFF"))',
-        '=IF(B' + r + '="";"";COUNTIF(E' + r + ':AI' + r + ';"CUTI"))',
-        '=IF(B' + r + '="";"";SUM(AJ' + r + ':AL' + r + '))',
-        '=IF(B' + r + '="";"";SUM(AM' + r + ':AN' + r + '))'
-      ]);
-    }
-    sh.getRange(ROSTER_START_ROW, 36, ROSTER_MAX_ROWS, 7).setFormulas(recapFormulas);
+    // Terapkan rumus otomatis A8 (Bulan), B8 (QUERY NIK/Nama/Posisi), dan rekap AJ8:AP107
+    applyDivisionSheetFormulas_(sh, divName);
 
     // Pulihkan input manual lama jika ada (sesuaikan urutan NIK dari Master_Karyawan)
     const oldNiks = Object.keys(oldInputsByNik);
@@ -5257,8 +5236,83 @@ function ensureDivisionScheduleSheet_(ss, divName) {
     writeBannerRow_(4, 'KODE LIBUR', guide.line4, '#F1F5F9', '#334155', 9, false);
     writeBannerRow_(5, 'PERATURAN', guide.line5, '#FEE2E2', '#991B1B', 9, true);
     try { sh.setFrozenColumns(4); } catch (e) {}
+
+    // WAJIB: Bersihkan sisa teks statis di A8:D107 dan pasang ulang rumus otomatis
+    // (input manual shift Leader/PIC di kolom E8:AI107 tetap aman tidak tersentuh!)
+    applyDivisionSheetFormulas_(sh, divName);
   }
   return sh;
+}
+
+/**
+ * Menulis rumus dengan pemisah ';' (sesuai preferensi Indonesia).
+ * Jika Sheets/Apps Script mendeteksi '#ERROR!' karena setFormula() pada locale US
+ * mewajibkan ',', otomatis beralih ke ',' (tampilan UI Indonesia tetap otomatis ';').
+ */
+function setFormulaWithFallback_(cell, formulaSemi, formulaComma) {
+  let useComma = false;
+  try {
+    cell.setFormula(formulaSemi);
+    SpreadsheetApp.flush();
+    const dv = String(cell.getDisplayValue() || '');
+    if (dv === '#ERROR!') useComma = true;
+  } catch (e) {
+    useComma = true;
+  }
+  if (useComma && formulaComma) {
+    cell.setFormula(formulaComma);
+    SpreadsheetApp.flush();
+  }
+  return useComma ? ',' : ';';
+}
+
+function escapeQueryRegex_(str) {
+  return String(str || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[.*+?^\${}()|[\\]\\\\]/g, '\\\\$&')
+    .replace(/'/g, "''");
+}
+
+function applyDivisionSheetFormulas_(sh, divName) {
+  const endRow = ROSTER_START_ROW + ROSTER_MAX_ROWS - 1;
+  // Pastikan ukuran sheet cukup sampai baris 107 & kolom AP (42)
+  if (typeof sh.getMaxRows === 'function' && sh.getMaxRows() < endRow) {
+    sh.insertRowsAfter(sh.getMaxRows(), endRow - sh.getMaxRows());
+  }
+  if (typeof sh.getMaxColumns === 'function' && sh.getMaxColumns() < 42) {
+    sh.insertColumnsAfter(sh.getMaxColumns(), 42 - sh.getMaxColumns());
+  }
+
+  // Bersihkan HANYA A8:D107 agar QUERY di B8 bisa meluap tanpa terhalang #REF!
+  // Kolom E8:AI107 (input manual Leader/PIC) TIDAK disentuh.
+  sh.getRange(ROSTER_START_ROW, 1, ROSTER_MAX_ROWS, 4).clearContent();
+
+  // Regex MATCHES tahan spasi berlebih & beda huruf besar/kecil pada kolom D Master_Karyawan
+  const regexDiv = '^\\\\s*' + escapeQueryRegex_(divName) + '\\\\s*$';
+  const queryClause = "SELECT B, C, Q WHERE LOWER(D) MATCHES '" + regexDiv + "' AND B IS NOT NULL LABEL B '', C '', Q ''";
+
+  const a8Semi = '=ARRAYFORMULA(IF(B' + ROSTER_START_ROW + ':B' + endRow + '="";"";TEXT(TODAY();"yyyy-mm")))';
+  const a8Comma = '=ARRAYFORMULA(IF(B' + ROSTER_START_ROW + ':B' + endRow + '="","",TEXT(TODAY(),"yyyy-mm")))';
+  const sep = setFormulaWithFallback_(sh.getRange(ROSTER_START_ROW, 1), a8Semi, a8Comma);
+
+  const b8Semi = '=IFERROR(QUERY(Master_Karyawan!$A$2:$Q;"' + queryClause + '";0);"")';
+  const b8Comma = '=IFERROR(QUERY(Master_Karyawan!$A$2:$Q,"' + queryClause + '",0),"")';
+  sh.getRange(ROSTER_START_ROW, 2).setFormula(sep === ',' ? b8Comma : b8Semi);
+
+  const recapFormulas = [];
+  for (let r = ROSTER_START_ROW; r <= endRow; r++) {
+    recapFormulas.push([
+      '=IF(B' + r + '=' + '""' + sep + '""' + sep + 'COUNTIF(E' + r + ':AI' + r + sep + '"P"))',
+      '=IF(B' + r + '=' + '""' + sep + '""' + sep + 'COUNTIF(E' + r + ':AI' + r + sep + '"S"))',
+      '=IF(B' + r + '=' + '""' + sep + '""' + sep + 'COUNTIF(E' + r + ':AI' + r + sep + '"LS"))',
+      '=IF(B' + r + '=' + '""' + sep + '""' + sep + 'COUNTIF(E' + r + ':AI' + r + sep + '"OFF"))',
+      '=IF(B' + r + '=' + '""' + sep + '""' + sep + 'COUNTIF(E' + r + ':AI' + r + sep + '"CUTI"))',
+      '=IF(B' + r + '=' + '""' + sep + '""' + sep + 'SUM(AJ' + r + ':AL' + r + '))',
+      '=IF(B' + r + '=' + '""' + sep + '""' + sep + 'SUM(AM' + r + ':AN' + r + '))'
+    ]);
+  }
+  sh.getRange(ROSTER_START_ROW, 36, ROSTER_MAX_ROWS, 7).setFormulas(recapFormulas);
 }
 
 /**
@@ -5295,8 +5349,9 @@ function rebuildJadwalMainFormula_(empList) {
   const allDivs = getAllDivisions_(empList || readEmployees_());
   const endRow = ROSTER_START_ROW + ROSTER_MAX_ROWS - 1;
   const ranges = allDivs.map(div => "'" + getDivisionSheetName_(div) + "'!A" + ROSTER_START_ROW + ":AP" + endRow);
-  const queryFormula = '=IFERROR(QUERY({' + ranges.join(';') + '};"SELECT * WHERE Col2 IS NOT NULL ORDER BY Col1, Col2";0);"")';
-  sh.getRange('A5').setFormula(queryFormula);
+  const querySemi = '=IFERROR(QUERY({' + ranges.join(';') + '};"SELECT * WHERE Col2 IS NOT NULL ORDER BY Col1, Col2";0);"")';
+  const queryComma = '=IFERROR(QUERY({' + ranges.join(';') + '},"SELECT * WHERE Col2 IS NOT NULL ORDER BY Col1, Col2",0),"")';
+  setFormulaWithFallback_(sh.getRange('A5'), querySemi, queryComma);
 
   sh.setFrozenRows(4);
   sh.setFrozenColumns(4);
