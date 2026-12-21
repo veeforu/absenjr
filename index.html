@@ -1832,7 +1832,7 @@ const OLD_WEBAPP_URLS = [
   "https://script.google.com/macros/s/AKfycbw2z6AVhamuDKi3kPp7IqFk8iCS6ctUH0SVXZnyQUaMx1jouYffINw44A7n-pAWZWO7kg/exec"
 ];
 
-let DIVISIONS = ["Kitchen", "Bar", "Server", "Power Up", "Back Office"];
+let DIVISIONS = ["Kitchen", "Barista & Cashier", "Waiters", "Power Up", "Back Office"];
 
 // Pilihan Kode Jadwal Bulanan
 const SCHEDULE_CODES = ["P", "S", "LS", "OFF", "CUTI"];
@@ -1848,24 +1848,24 @@ const SCHEDULE_CODE_META = {
 // Jam Kerja & Toleransi per Kode Shift (P, S, LS) untuk masing-masing Divisi
 const DEFAULT_DIVISION_SCHEDULES = {
   "Kitchen": {
-    P:  { masuk: "08:00", keluar: "16:00", toleransi: 15 },
+    P:  { masuk: "09:00", keluar: "17:00", toleransi: 15 },
     S:  { masuk: "13:00", keluar: "21:00", toleransi: 15 },
-    LS: { masuk: "10:00", keluar: "21:00", toleransi: 15 }
+    LS: { masuk: "09:00", keluar: "19:00", toleransi: 15 }
   },
-  "Bar": {
-    P:  { masuk: "08:00", keluar: "16:00", toleransi: 15 },
+  "Barista & Cashier": {
+    P:  { masuk: "09:00", keluar: "17:00", toleransi: 15 },
     S:  { masuk: "13:00", keluar: "21:00", toleransi: 15 },
-    LS: { masuk: "10:00", keluar: "21:00", toleransi: 15 }
+    LS: { masuk: "09:00", keluar: "19:00", toleransi: 15 }
   },
-  "Server": {
-    P:  { masuk: "08:30", keluar: "16:30", toleransi: 15 },
-    S:  { masuk: "13:30", keluar: "21:30", toleransi: 15 },
-    LS: { masuk: "10:30", keluar: "21:30", toleransi: 15 }
+  "Waiters": {
+    P:  { masuk: "09:00", keluar: "17:00", toleransi: 15 },
+    S:  { masuk: "13:00", keluar: "21:00", toleransi: 15 },
+    LS: { masuk: "09:00", keluar: "19:00", toleransi: 15 }
   },
   "Power Up": {
-    P:  { masuk: "07:30", keluar: "15:30", toleransi: 15 },
+    P:  { masuk: "09:00", keluar: "17:00", toleransi: 15 },
     S:  { masuk: "13:00", keluar: "21:00", toleransi: 15 },
-    LS: { masuk: "09:00", keluar: "21:00", toleransi: 15 }
+    LS: { masuk: "09:00", keluar: "19:00", toleransi: 15 }
   },
   "Back Office": {
     P:  { masuk: "09:00", keluar: "17:00", toleransi: 15 },
@@ -1893,11 +1893,11 @@ const KEY_PAYROLL_DATA = 'absensi_payroll_data_v1';
 const KEY_PAYROLL_SETTINGS = 'absensi_payroll_settings_v1';
 
 const DEFAULT_DIVISION_PAYROLL = {
-  "Kitchen":     { gajiPokok: 2800000, tunjangan: 300000, uangMakan: 20000, tarifLembur: 20000, potTelat: 20000, potAbsen: 100000, bpjs: 100000 },
-  "Bar":         { gajiPokok: 2800000, tunjangan: 300000, uangMakan: 20000, tarifLembur: 20000, potTelat: 20000, potAbsen: 100000, bpjs: 100000 },
-  "Server":      { gajiPokok: 2600000, tunjangan: 250000, uangMakan: 20000, tarifLembur: 18000, potTelat: 20000, potAbsen: 90000,  bpjs: 100000 },
-  "Power Up":    { gajiPokok: 2700000, tunjangan: 300000, uangMakan: 20000, tarifLembur: 20000, potTelat: 20000, potAbsen: 95000,  bpjs: 100000 },
-  "Back Office": { gajiPokok: 3500000, tunjangan: 500000, uangMakan: 25000, tarifLembur: 25000, potTelat: 25000, potAbsen: 125000, bpjs: 150000 }
+  "Kitchen":           { gajiPokok: 2800000, tunjangan: 300000, uangMakan: 20000, tarifLembur: 20000, potTelat: 20000, potAbsen: 100000, bpjs: 100000 },
+  "Barista & Cashier": { gajiPokok: 2800000, tunjangan: 300000, uangMakan: 20000, tarifLembur: 20000, potTelat: 20000, potAbsen: 100000, bpjs: 100000 },
+  "Waiters":           { gajiPokok: 2800000, tunjangan: 300000, uangMakan: 20000, tarifLembur: 20000, potTelat: 20000, potAbsen: 100000, bpjs: 100000 },
+  "Power Up":          { gajiPokok: 2700000, tunjangan: 300000, uangMakan: 20000, tarifLembur: 20000, potTelat: 20000, potAbsen: 95000,  bpjs: 100000 },
+  "Back Office":       { gajiPokok: 3500000, tunjangan: 500000, uangMakan: 25000, tarifLembur: 25000, potTelat: 25000, potAbsen: 125000, bpjs: 150000 }
 };
 
 let payrollData = {};      // { "YYYY-MM": { "EMP001": { ... } } }
@@ -4759,20 +4759,29 @@ const SHEET_MASTER      = 'Master_Karyawan';
 const SHEET_SYSTEM      = 'Pengaturan_Sistem';
 const SHEET_JADWAL      = 'Jadwal_bulanan';
 const SHEET_PAYROLL     = 'Payroll_Bulanan';
-const DEFAULT_DIVISIONS = ['Kitchen', 'Bar', 'Server', 'Power Up', 'Back Office'];
-const DRIVE_FOLDER_ID   = '1IbxklMgZEXqrBY6WAj4gp__mpyLvXobw';
-const DRIVE_FOLDER      = 'Absensi_Jiwa_Raga_Foto';
-const TZ                = 'Asia/Jakarta';
-const ROSTER_HEADER_ROW = 7;
-const ROSTER_START_ROW  = 8;
-const ROSTER_MAX_ROWS   = 100; // Baris 8..107
+const SHEET_JAM_DIVISI   = 'Jam_Divisi';
+const SHEET_MASTER_SHIFT = 'Master_Shift';
+const DEFAULT_DIVISIONS  = ['Kitchen', 'Barista & Cashier', 'Waiters', 'Power Up', 'Back Office'];
+const DRIVE_FOLDER_ID    = '1IbxklMgZEXqrBY6WAj4gp__mpyLvXobw';
+const DRIVE_FOLDER       = 'Absensi_Jiwa_Raga_Foto';
+const TZ                 = 'Asia/Jakarta';
+const ROSTER_HEADER_ROW  = 7;
+const ROSTER_START_ROW   = 8;
+const ROSTER_MAX_ROWS    = 100; // Baris 8..107
+const PAYROLL_MAX_ROWS   = 100; // Baris 2..101
+
+// Default sesuai isi sheet Jam_Divisi & Master_Shift saat ini
+const DEFAULT_MASTER_SHIFTS_GS = [
+  ['Pagi',  '09:00', '17:00', 15, 'Shift Pagi (09:00 - 17:00)'],
+  ['Siang', '13:00', '21:00', 15, 'Shift Siang (13:00 - 21:00)']
+];
 
 const DEFAULT_DIV_SCHEDULES_GS = {
-  'Kitchen':     { P: { masuk: '08:00', keluar: '16:00', toleransi: 15 }, S: { masuk: '13:00', keluar: '21:00', toleransi: 15 }, LS: { masuk: '10:00', keluar: '21:00', toleransi: 15 } },
-  'Bar':         { P: { masuk: '08:00', keluar: '16:00', toleransi: 15 }, S: { masuk: '13:00', keluar: '21:00', toleransi: 15 }, LS: { masuk: '10:00', keluar: '21:00', toleransi: 15 } },
-  'Server':      { P: { masuk: '08:30', keluar: '16:30', toleransi: 15 }, S: { masuk: '13:30', keluar: '21:30', toleransi: 15 }, LS: { masuk: '10:30', keluar: '21:30', toleransi: 15 } },
-  'Power Up':    { P: { masuk: '07:30', keluar: '15:30', toleransi: 15 }, S: { masuk: '13:00', keluar: '21:00', toleransi: 15 }, LS: { masuk: '09:00', keluar: '21:00', toleransi: 15 } },
-  'Back Office': { P: { masuk: '09:00', keluar: '17:00', toleransi: 15 }, S: { masuk: '13:00', keluar: '21:00', toleransi: 15 }, LS: { masuk: '09:00', keluar: '19:00', toleransi: 15 } }
+  'Kitchen':           { P: { masuk: '09:00', keluar: '17:00', toleransi: 15 }, S: { masuk: '13:00', keluar: '21:00', toleransi: 15 }, LS: { masuk: '09:00', keluar: '19:00', toleransi: 15 } },
+  'Barista & Cashier': { P: { masuk: '09:00', keluar: '17:00', toleransi: 15 }, S: { masuk: '13:00', keluar: '21:00', toleransi: 15 }, LS: { masuk: '09:00', keluar: '19:00', toleransi: 15 } },
+  'Waiters':           { P: { masuk: '09:00', keluar: '17:00', toleransi: 15 }, S: { masuk: '13:00', keluar: '21:00', toleransi: 15 }, LS: { masuk: '09:00', keluar: '19:00', toleransi: 15 } },
+  'Power Up':          { P: { masuk: '09:00', keluar: '17:00', toleransi: 15 }, S: { masuk: '13:00', keluar: '21:00', toleransi: 15 }, LS: { masuk: '09:00', keluar: '19:00', toleransi: 15 } },
+  'Back Office':       { P: { masuk: '09:00', keluar: '17:00', toleransi: 15 }, S: { masuk: '13:00', keluar: '21:00', toleransi: 15 }, LS: { masuk: '09:00', keluar: '19:00', toleransi: 15 } }
 };
 
 function onOpen() {
@@ -4817,7 +4826,8 @@ function doGet(e) {
         divisions: divisions,
         employees: employees,
         geofenceConfig: parseJsonSafe_(getSystemSetting_('GEOFENCE_CONFIG'), null),
-        divisionSchedules: parseJsonSafe_(getSystemSetting_('DIVISION_SCHEDULES'), DEFAULT_DIV_SCHEDULES_GS),
+        divisionSchedules: readJamDivisiSheet_(),
+        masterShifts: readMasterShiftSheet_(),
         monthlyRoster: roster,
         payrollSettings: parseJsonSafe_(getSystemSetting_('PAYROLL_SETTINGS'), null),
         payrollData: parseJsonSafe_(getSystemSetting_('PAYROLL_DATA'), {}),
@@ -5078,31 +5088,14 @@ function ensureSetup_() {
     }
   }
 
-  let shPay = ss.getSheetByName(SHEET_PAYROLL);
-  if (!shPay) {
-    shPay = ss.insertSheet(SHEET_PAYROLL);
-    shPay.getRange('A1:Y1').setValues([[
-      'Periode', 'NIK', 'Nama', 'Divisi', 'Hadir', 'Telat', 'Alpha', 'LemburJam',
-      'GajiPokok', 'Tunjangan', 'UangMakan', 'UangLembur', 'Bonus',
-      'PotTelat', 'PotAbsen', 'BPJS', 'PPh21', 'Kasbon',
-      'TotalPendapatan', 'TotalPotongan', 'GajiBersih', 'StatusBayar', 'StatusRun', 'Catatan', 'UpdatedAt'
-    ]]).setFontWeight('bold').setBackground('#D1FAE5');
-    shPay.setFrozenRows(1);
-  }
+  // Pastikan Jam_Divisi & Master_Shift sesuai default aktif (tidak menimpa jika sudah ada)
+  ensureJamDivisiSheet_(ss);
+  ensureMasterShiftSheet_(ss);
 
-  let shLoan = ss.getSheetByName('Pinjaman_Kasbon');
-  if (!shLoan) {
-    shLoan = ss.insertSheet('Pinjaman_Kasbon');
-    shLoan.getRange('A1:J1').setValues([['ID', 'NIK', 'Nama', 'Divisi', 'Pokok', 'Tenor', 'CicilanPerBulan', 'Sisa', 'Status', 'Tanggal']]).setFontWeight('bold').setBackground('#FEF3C7');
-    shLoan.setFrozenRows(1);
-  }
-
-  let shBonus = ss.getSheetByName('Bonus_THR');
-  if (!shBonus) {
-    shBonus = ss.insertSheet('Bonus_THR');
-    shBonus.getRange('A1:G1').setValues([['ID', 'Periode', 'NIK', 'Nama', 'Divisi', 'Jenis', 'Nominal']]).setFontWeight('bold').setBackground('#E0E7FF');
-    shBonus.setFrozenRows(1);
-  }
+  // Pastikan Bonus_THR, Pinjaman_Kasbon, dan Payroll_Bulanan otomatis terhubung ke Master_Karyawan via rumus
+  ensureBonusFormulas_(ss);
+  ensureLoansFormulas_(ss);
+  ensurePayrollFormulas_(ss);
 
   let shS = ss.getSheetByName(SHEET_SYSTEM);
   if (!shS) {
@@ -5119,7 +5112,7 @@ function ensureSetup_() {
 }
 
 function buildDivisionGuideText_(divName) {
-  const saved = parseJsonSafe_(getSystemSetting_('DIVISION_SCHEDULES'), DEFAULT_DIV_SCHEDULES_GS) || DEFAULT_DIV_SCHEDULES_GS;
+  const saved = readJamDivisiSheet_() || DEFAULT_DIV_SCHEDULES_GS;
   const plan = saved[divName] || DEFAULT_DIV_SCHEDULES_GS[divName] || DEFAULT_DIV_SCHEDULES_GS['Kitchen'];
   return {
     line1: 'JADWAL & PANDUAN ABSENSI — DIVISI ' + String(divName).toUpperCase(),
@@ -5848,54 +5841,284 @@ function readMonthlyAttendanceSummary_(monthKey) {
   return summary;
 }
 
+
+function ensureJamDivisiSheet_(ss) {
+  let sh = findSheetFlexible_(ss, SHEET_JAM_DIVISI);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_JAM_DIVISI);
+    sh.getRange('A1:F1').setValues([['Divisi', 'Kode Shift', 'Keterangan', 'Jam Masuk', 'Jam Keluar', 'Toleransi (Menit)']])
+      .setFontWeight('bold').setBackground('#0E4194').setFontColor('#FFFFFF');
+    const rows = [];
+    DEFAULT_DIVISIONS.forEach(div => {
+      const p = DEFAULT_DIV_SCHEDULES_GS[div] || DEFAULT_DIV_SCHEDULES_GS['Kitchen'];
+      rows.push([div, 'P', 'Pagi', p.P.masuk, p.P.keluar, p.P.toleransi]);
+      rows.push([div, 'S', 'Siang', p.S.masuk, p.S.keluar, p.S.toleransi]);
+      rows.push([div, 'LS', 'Long Shift', p.LS.masuk, p.LS.keluar, p.LS.toleransi]);
+    });
+    sh.getRange(2, 1, rows.length, 6).setValues(rows);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function ensureMasterShiftSheet_(ss) {
+  let sh = findSheetFlexible_(ss, SHEET_MASTER_SHIFT);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_MASTER_SHIFT);
+    sh.getRange('A1:E1').setValues([['Shift', 'Jadwal Masuk', 'Jadwal Keluar', 'Toleransi Menit', 'Keterangan']])
+      .setFontWeight('bold').setBackground('#0E4194').setFontColor('#FFFFFF');
+    sh.getRange(2, 1, DEFAULT_MASTER_SHIFTS_GS.length, 5).setValues(DEFAULT_MASTER_SHIFTS_GS);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function readMasterShiftSheet_() {
+  const ss = getSS_();
+  const sh = findSheetFlexible_(ss, SHEET_MASTER_SHIFT);
+  if (!sh || sh.getLastRow() < 2) {
+    return DEFAULT_MASTER_SHIFTS_GS.map(r => ({
+      shift: r[0], jadwalMasuk: r[1], jadwalKeluar: r[2], toleransi: r[3], keterangan: r[4]
+    }));
+  }
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues();
+  const out = [];
+  rows.forEach(r => {
+    const s = String(r[0] || '').trim();
+    if (!s) return;
+    out.push({
+      shift: s,
+      jadwalMasuk: formatTimeGS_(r[1]) || '09:00',
+      jadwalKeluar: formatTimeGS_(r[2]) || '17:00',
+      toleransi: Number(r[3]) || 15,
+      keterangan: String(r[4] || '').trim()
+    });
+  });
+  return out.length > 0 ? out : DEFAULT_MASTER_SHIFTS_GS.map(r => ({
+    shift: r[0], jadwalMasuk: r[1], jadwalKeluar: r[2], toleransi: r[3], keterangan: r[4]
+  }));
+}
+
+function readJamDivisiSheet_() {
+  const result = JSON.parse(JSON.stringify(DEFAULT_DIV_SCHEDULES_GS));
+  try {
+    const ss = getSS_();
+    const sh = findSheetFlexible_(ss, SHEET_JAM_DIVISI);
+    if (sh && sh.getLastRow() >= 2) {
+      const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues();
+      rows.forEach(r => {
+        const div = String(r[0] || '').trim();
+        const code = String(r[1] || '').toUpperCase().trim();
+        if (!div || !code) return;
+        if (!result[div]) result[div] = JSON.parse(JSON.stringify(DEFAULT_DIV_SCHEDULES_GS['Kitchen']));
+        result[div][code] = {
+          masuk: formatTimeGS_(r[3]) || (code === 'S' ? '13:00' : '09:00'),
+          keluar: formatTimeGS_(r[4]) || (code === 'LS' ? '19:00' : (code === 'S' ? '21:00' : '17:00')),
+          toleransi: r[5] !== '' && r[5] !== null && r[5] !== undefined ? Number(r[5]) : 15
+        };
+      });
+    }
+  } catch (e) {}
+  return result;
+}
+
+function ensureBonusFormulas_(ss) {
+  let sh = ss.getSheetByName('Bonus_THR');
+  if (!sh) sh = ss.insertSheet('Bonus_THR');
+  sh.getRange('A1:G1').setValues([['ID', 'Periode', 'NIK', 'Nama', 'Divisi', 'Jenis', 'Nominal']])
+    .setFontWeight('bold').setBackground('#E0E7FF').setFontColor('#1E1B4B');
+  sh.setFrozenRows(1);
+
+  const endRow = 1 + PAYROLL_MAX_ROWS;
+  try {
+    const shM = ss.getSheetByName(SHEET_MASTER);
+    if (shM) {
+      const nikRule = SpreadsheetApp.newDataValidation()
+        .requireValueInRange(shM.getRange('B2:B' + endRow), true)
+        .setAllowInvalid(true)
+        .build();
+      sh.getRange(2, 3, PAYROLL_MAX_ROWS, 1).setDataValidation(nikRule);
+    }
+  } catch (e) {}
+
+  sh.getRange(2, 4, PAYROLL_MAX_ROWS, 2).clearContent();
+  const d2Semi = '=ARRAYFORMULA(IF(C2:C' + endRow + '="";"";IFERROR(VLOOKUP(C2:C' + endRow + ';Master_Karyawan!$B$2:$D;2;FALSE);"")))';
+  const d2Comma = '=ARRAYFORMULA(IF(C2:C' + endRow + '="","",IFERROR(VLOOKUP(C2:C' + endRow + ',Master_Karyawan!$B$2:$D,2,FALSE),"")))';
+  const e2Semi = '=ARRAYFORMULA(IF(C2:C' + endRow + '="";"";IFERROR(VLOOKUP(C2:C' + endRow + ';Master_Karyawan!$B$2:$D;3;FALSE);"")))';
+  const e2Comma = '=ARRAYFORMULA(IF(C2:C' + endRow + '="","",IFERROR(VLOOKUP(C2:C' + endRow + ',Master_Karyawan!$B$2:$D,3,FALSE),"")))';
+  const sep = setFormulaWithFallback_(sh.getRange('D2'), d2Semi, d2Comma);
+  sh.getRange('E2').setFormula(sep === ',' ? e2Comma : e2Semi);
+}
+
+function ensureLoansFormulas_(ss) {
+  let sh = ss.getSheetByName('Pinjaman_Kasbon');
+  if (!sh) sh = ss.insertSheet('Pinjaman_Kasbon');
+  sh.getRange('A1:J1').setValues([['ID', 'NIK', 'Nama', 'Divisi', 'Pokok', 'Tenor', 'CicilanPerBulan', 'Sisa', 'Status', 'Tanggal']])
+    .setFontWeight('bold').setBackground('#FEF3C7').setFontColor('#78350F');
+  sh.setFrozenRows(1);
+
+  const endRow = 1 + PAYROLL_MAX_ROWS;
+  try {
+    const shM = ss.getSheetByName(SHEET_MASTER);
+    if (shM) {
+      const nikRule = SpreadsheetApp.newDataValidation()
+        .requireValueInRange(shM.getRange('B2:B' + endRow), true)
+        .setAllowInvalid(true)
+        .build();
+      sh.getRange(2, 2, PAYROLL_MAX_ROWS, 1).setDataValidation(nikRule);
+    }
+    const statusRule = SpreadsheetApp.newDataValidation()
+      .requireValueInList(['diajukan', 'disetujui', 'aktif', 'lunas'], true)
+      .setAllowInvalid(true)
+      .build();
+    sh.getRange(2, 9, PAYROLL_MAX_ROWS, 1).setDataValidation(statusRule);
+  } catch (e) {}
+
+  sh.getRange(2, 3, PAYROLL_MAX_ROWS, 2).clearContent();
+  const c2Semi = '=ARRAYFORMULA(IF(B2:B' + endRow + '="";"";IFERROR(VLOOKUP(B2:B' + endRow + ';Master_Karyawan!$B$2:$D;2;FALSE);"")))';
+  const c2Comma = '=ARRAYFORMULA(IF(B2:B' + endRow + '="","",IFERROR(VLOOKUP(B2:B' + endRow + ',Master_Karyawan!$B$2:$D,2,FALSE),"")))';
+  const d2Semi = '=ARRAYFORMULA(IF(B2:B' + endRow + '="";"";IFERROR(VLOOKUP(B2:B' + endRow + ';Master_Karyawan!$B$2:$D;3;FALSE);"")))';
+  const d2Comma = '=ARRAYFORMULA(IF(B2:B' + endRow + '="","",IFERROR(VLOOKUP(B2:B' + endRow + ',Master_Karyawan!$B$2:$D,3,FALSE),"")))';
+  const sep = setFormulaWithFallback_(sh.getRange('C2'), c2Semi, c2Comma);
+  sh.getRange('D2').setFormula(sep === ',' ? d2Comma : d2Semi);
+
+  const cicilanFormulas = [];
+  for (let r = 2; r <= endRow; r++) {
+    cicilanFormulas.push(['=IF(OR(B' + r + '=""' + sep + 'E' + r + '="")' + sep + '""' + sep + 'ROUND(N(E' + r + ')/MAX(1' + sep + 'N(F' + r + '))' + sep + '0))']);
+  }
+  sh.getRange(2, 7, PAYROLL_MAX_ROWS, 1).setFormulas(cicilanFormulas);
+}
+
+function ensurePayrollFormulas_(ss) {
+  let sh = ss.getSheetByName(SHEET_PAYROLL);
+  if (!sh) sh = ss.insertSheet(SHEET_PAYROLL);
+  const headers = [[
+    'Periode', 'NIK', 'Nama', 'Divisi', 'Hadir', 'Telat', 'Alpha', 'LemburJam',
+    'GajiPokok', 'Tunjangan', 'UangMakan', 'UangLembur', 'Bonus',
+    'PotTelat', 'PotAbsen', 'BPJS', 'PPh21', 'Kasbon',
+    'TotalPendapatan', 'TotalPotongan', 'GajiBersih',
+    'StatusBayar', 'StatusRun', 'Catatan', 'UpdatedAt'
+  ]];
+  sh.getRange('A1:Y1').setValues(headers)
+    .setFontWeight('bold').setBackground('#0E4194').setFontColor('#FFFFFF').setHorizontalAlignment('center');
+  sh.setFrozenRows(1);
+  sh.setFrozenColumns(4);
+
+  const endRow = 1 + PAYROLL_MAX_ROWS;
+  const dummyNames = ['Arya Pratama', 'Siti Nurhaliza', 'Budi Santoso', 'Dewi Lestari', 'Rizky Ramadhan', 'Wulan', 'Bunga'];
+  const prevManual = {};
+  if (sh.getLastRow() >= 2) {
+    const oldRows = sh.getRange(2, 1, Math.min(sh.getLastRow() - 1, PAYROLL_MAX_ROWS), 25).getValues();
+    oldRows.forEach(r => {
+      const nik = String(r[1] || '').toUpperCase().trim();
+      if (nik && dummyNames.indexOf(String(r[2] || '').trim()) === -1) {
+        prevManual[nik] = { lembur: r[7], pph21: r[16], statusBayar: r[21], statusRun: r[22], catatan: r[23] };
+      }
+    });
+    sh.getRange(2, 1, Math.max(PAYROLL_MAX_ROWS, sh.getLastRow() - 1), 25).clearContent();
+  }
+
+  const a2Semi = '=ARRAYFORMULA(IF(B2:B' + endRow + '="";"";TEXT(TODAY();"yyyy-mm")))';
+  const a2Comma = '=ARRAYFORMULA(IF(B2:B' + endRow + '="","",TEXT(TODAY(),"yyyy-mm")))';
+  const sep = setFormulaWithFallback_(sh.getRange('A2'), a2Semi, a2Comma);
+
+  const qClause = "SELECT B, C, D WHERE B IS NOT NULL LABEL B '', C '', D ''";
+  const b2Semi = '=IFERROR(QUERY(Master_Karyawan!$A$2:$Q;"' + qClause + '";0);"")';
+  const b2Comma = '=IFERROR(QUERY(Master_Karyawan!$A$2:$Q,"' + qClause + '",0),"")';
+  sh.getRange('B2').setFormula(sep === ',' ? b2Comma : b2Semi);
+
+  const eToG = [];
+  const iToP = [];
+  const rToU = [];
+  for (let r = 2; r <= endRow; r++) {
+    const startDt = 'DATEVALUE(A' + r + '&"-01")';
+    const endDt = 'EOMONTH(' + startDt + sep + '0)';
+    eToG.push([
+      '=IF(B' + r + '=""' + sep + '""' + sep +
+        'COUNTIFS(Presensi_Harian!$C$6:$C' + sep + 'B' + r + sep + 'Presensi_Harian!$S$6:$S' + sep + '"Hadir"' + sep + 'Presensi_Harian!$B$6:$B' + sep + '">="&' + startDt + sep + 'Presensi_Harian!$B$6:$B' + sep + '"<="&' + endDt + ')+' +
+        'COUNTIFS(Presensi_Harian!$C$6:$C' + sep + 'B' + r + sep + 'Presensi_Harian!$S$6:$S' + sep + '"Terlambat"' + sep + 'Presensi_Harian!$B$6:$B' + sep + '">="&' + startDt + sep + 'Presensi_Harian!$B$6:$B' + sep + '"<="&' + endDt + '))',
+      '=IF(B' + r + '=""' + sep + '""' + sep +
+        'COUNTIFS(Presensi_Harian!$C$6:$C' + sep + 'B' + r + sep + 'Presensi_Harian!$S$6:$S' + sep + '"Terlambat"' + sep + 'Presensi_Harian!$B$6:$B' + sep + '">="&' + startDt + sep + 'Presensi_Harian!$B$6:$B' + sep + '"<="&' + endDt + '))',
+      '=IF(B' + r + '=""' + sep + '""' + sep +
+        'COUNTIFS(Presensi_Harian!$C$6:$C' + sep + 'B' + r + sep + 'Presensi_Harian!$S$6:$S' + sep + '"Tidak Hadir"' + sep + 'Presensi_Harian!$B$6:$B' + sep + '">="&' + startDt + sep + 'Presensi_Harian!$B$6:$B' + sep + '"<="&' + endDt + ')+' +
+        'COUNTIFS(Presensi_Harian!$C$6:$C' + sep + 'B' + r + sep + 'Presensi_Harian!$S$6:$S' + sep + '"Alpha"' + sep + 'Presensi_Harian!$B$6:$B' + sep + '">="&' + startDt + sep + 'Presensi_Harian!$B$6:$B' + sep + '"<="&' + endDt + '))'
+    ]);
+    iToP.push([
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'IFERROR(VLOOKUP(B' + r + sep + 'Master_Karyawan!$B$2:$Q' + sep + '10' + sep + 'FALSE)' + sep + '0))',
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'IFERROR(VLOOKUP(B' + r + sep + 'Master_Karyawan!$B$2:$Q' + sep + '11' + sep + 'FALSE)' + sep + '0))',
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'N(E' + r + ')*IFERROR(VLOOKUP(B' + r + sep + 'Master_Karyawan!$B$2:$Q' + sep + '12' + sep + 'FALSE)' + sep + '0))',
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'N(H' + r + ')*IFERROR(VLOOKUP(B' + r + sep + 'Master_Karyawan!$B$2:$Q' + sep + '13' + sep + 'FALSE)' + sep + '0))',
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'SUMIFS(Bonus_THR!$G$2:$G' + sep + 'Bonus_THR!$C$2:$C' + sep + 'B' + r + sep + 'Bonus_THR!$B$2:$B' + sep + 'A' + r + '))',
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'N(F' + r + ')*IFERROR(VLOOKUP(B' + r + sep + 'Master_Karyawan!$B$2:$Q' + sep + '14' + sep + 'FALSE)' + sep + '0))',
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'N(G' + r + ')*IFERROR(VLOOKUP(B' + r + sep + 'Master_Karyawan!$B$2:$Q' + sep + '15' + sep + 'FALSE)' + sep + '0))',
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'IFERROR(VLOOKUP(B' + r + sep + 'Master_Karyawan!$B$2:$Q' + sep + '16' + sep + 'FALSE)' + sep + '0))'
+    ]);
+    rToU.push([
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'SUMIFS(Pinjaman_Kasbon!$G$2:$G' + sep + 'Pinjaman_Kasbon!$B$2:$B' + sep + 'B' + r + sep + 'Pinjaman_Kasbon!$I$2:$I' + sep + '"aktif")+SUMIFS(Pinjaman_Kasbon!$G$2:$G' + sep + 'Pinjaman_Kasbon!$B$2:$B' + sep + 'B' + r + sep + 'Pinjaman_Kasbon!$I$2:$I' + sep + '"disetujui"))',
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'SUM(I' + r + ':M' + r + '))',
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'SUM(N' + r + ':R' + r + '))',
+      '=IF(B' + r + '=""' + sep + '""' + sep + 'S' + r + '-T' + r + ')'
+    ]);
+  }
+  sh.getRange(2, 5, PAYROLL_MAX_ROWS, 3).setFormulas(eToG);
+  sh.getRange(2, 9, PAYROLL_MAX_ROWS, 8).setFormulas(iToP);
+  sh.getRange(2, 18, PAYROLL_MAX_ROWS, 4).setFormulas(rToU);
+
+  const emps = readEmployees_();
+  emps.forEach((emp, idx) => {
+    const pm = prevManual[String(emp.nik || '').toUpperCase().trim()];
+    if (!pm) return;
+    if (pm.lembur !== '' && pm.lembur !== undefined) sh.getRange(2 + idx, 8).setValue(Number(pm.lembur) || 0);
+    if (pm.pph21 !== '' && pm.pph21 !== undefined) sh.getRange(2 + idx, 17).setValue(Number(pm.pph21) || 0);
+    if (pm.statusBayar) sh.getRange(2 + idx, 22).setValue(pm.statusBayar);
+    if (pm.statusRun) sh.getRange(2 + idx, 23).setValue(pm.statusRun);
+    if (pm.catatan) sh.getRange(2 + idx, 24).setValue(pm.catatan);
+  });
+}
+
 function writePayrollSheet_(payrollData, empList, payrollRuns) {
   const ss = getSS_();
   const sh = ss.getSheetByName(SHEET_PAYROLL);
   if (!sh) return;
-  const empMap = {};
-  (empList || []).forEach(e => { empMap[String(e.nik || '').toUpperCase().trim()] = e; });
-  const rows = [];
-  Object.keys(payrollData || {}).sort().forEach(mKey => {
-    const mObj = payrollData[mKey] || {};
+  const lastRow = Math.min(Math.max(sh.getLastRow(), 2), 1 + PAYROLL_MAX_ROWS);
+  const nikCol = sh.getRange(2, 2, lastRow - 1, 1).getValues();
+  const perCol = sh.getRange(2, 1, lastRow - 1, 1).getValues();
+  nikCol.forEach((row, i) => {
+    const nik = String(row[0] || '').toUpperCase().trim();
+    const mKey = parseMonthKeyGS_(perCol[i][0], Utilities.formatDate(new Date(), TZ, 'yyyy-MM'));
+    if (!nik || !payrollData || !payrollData[mKey] || !payrollData[mKey][nik]) return;
+    const p = payrollData[mKey][nik];
     const runStatus = (payrollRuns && payrollRuns[mKey]) ? payrollRuns[mKey] : 'draft';
-    Object.keys(mObj).sort().forEach(nik => {
-      const p = mObj[nik];
-      if (!p) return;
-      const emp = empMap[nik] || {};
-      rows.push([
-        mKey, nik, p.nama || emp.nama || nik, p.divisi || emp.jabatan || '',
-        Number(p.hadir || 0), Number(p.telat || 0), Number(p.alpha || 0), Number(p.lemburJam || 0),
-        Number(p.gajiPokok || 0), Number(p.tunjangan || 0), Number(p.totalUangMakan || 0), Number(p.totalLembur || 0), Number(p.bonus || 0),
-        Number(p.totalPotTelat || 0), Number(p.totalPotAbsen || 0), Number(p.bpjs || 0), Number(p.pph21 || 0), Number(p.kasbon || 0),
-        Number(p.totalPendapatan || 0), Number(p.totalPotongan || 0), Number(p.gajiBersih || 0),
-        p.statusBayar || 'Belum Dibayar', runStatus, p.catatan || '', p.updatedAt || ''
-      ]);
-    });
+    sh.getRange(2 + i, 8).setValue(Number(p.lemburJam || 0));
+    sh.getRange(2 + i, 17).setValue(Number(p.pph21 || 0));
+    sh.getRange(2 + i, 22, 1, 4).setValues([[p.statusBayar || 'Belum Dibayar', runStatus, p.catatan || '', p.updatedAt || '']]);
   });
-  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 25).clearContent();
-  if (rows.length > 0) sh.getRange(2, 1, rows.length, 25).setValues(rows);
 }
 
 function writeLoansSheet_(loans) {
   const sh = getSS_().getSheetByName('Pinjaman_Kasbon');
   if (!sh) return;
-  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 10).clearContent();
-  const rows = (loans || []).map(l => [
-    l.id || '', l.nik || '', l.nama || '', l.divisi || '',
-    Number(l.principal || 0), Number(l.tenor || 1), Number(l.installment || 0),
-    Number(l.sisa || 0), l.status || 'diajukan', l.createdAt || ''
-  ]);
-  if (rows.length > 0) sh.getRange(2, 1, rows.length, 10).setValues(rows);
+  sh.getRange(2, 1, PAYROLL_MAX_ROWS, 2).clearContent();
+  sh.getRange(2, 5, PAYROLL_MAX_ROWS, 2).clearContent();
+  sh.getRange(2, 8, PAYROLL_MAX_ROWS, 3).clearContent();
+  const list = (loans || []).slice(0, PAYROLL_MAX_ROWS);
+  if (list.length > 0) {
+    sh.getRange(2, 1, list.length, 2).setValues(list.map(l => [l.id || '', l.nik || '']));
+    sh.getRange(2, 5, list.length, 2).setValues(list.map(l => [Number(l.principal || 0), Number(l.tenor || 1)]));
+    sh.getRange(2, 8, list.length, 3).setValues(list.map(l => [Number(l.sisa || 0), l.status || 'diajukan', l.createdAt || '']));
+  }
 }
 
 function writeBonusesSheet_(bonuses) {
   const sh = getSS_().getSheetByName('Bonus_THR');
   if (!sh) return;
-  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 7).clearContent();
-  const rows = (bonuses || []).map(b => [
-    b.id || '', b.monthKey || '', b.nik || '', b.nama || '', b.divisi || '', b.jenis || '', Number(b.nominal || 0)
-  ]);
-  if (rows.length > 0) sh.getRange(2, 1, rows.length, 7).setValues(rows);
+  sh.getRange(2, 1, PAYROLL_MAX_ROWS, 3).clearContent();
+  sh.getRange(2, 6, PAYROLL_MAX_ROWS, 2).clearContent();
+  const list = (bonuses || []).slice(0, PAYROLL_MAX_ROWS);
+  if (list.length > 0) {
+    sh.getRange(2, 1, list.length, 3).setValues(list.map(b => [b.id || '', b.monthKey || '', b.nik || '']));
+    sh.getRange(2, 6, list.length, 2).setValues(list.map(b => [b.jenis || '', Number(b.nominal || 0)]));
+  }
 }
 
 function backupDatabaseToDrive_() {
