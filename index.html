@@ -2241,13 +2241,11 @@ function renderMonthlyRosterMatrix() {
 
     return `
       <tr class="hover:bg-[var(--content)]/40">
-        <td class="sticky-col px-2 py-1.5 border-b border-r-2 border-[var(--card-border)] min-w-[116px] max-w-[132px]">
-          <div class="flex items-center justify-between gap-1">
-            <div class="min-w-0">
-              <p class="text-xs font-extrabold truncate">${escapeHtml(emp.nama)}</p>
-              <p class="text-[10px] font-mono font-bold text-[var(--muted-foreground)]">${escapeHtml(emp.nik)}</p>
-            </div>
-            <select onchange="fillWholeMonthForEmployee('${nik}', this.value); this.value='';" title="Isi 1 bulan penuh untuk ${escapeHtml(emp.nama)}" class="text-[10px] font-bold px-1 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--content)] cursor-pointer">
+        <td class="sticky-col px-2.5 py-2 border-b border-r-2 border-[var(--card-border)] min-w-[180px] sm:min-w-[220px] max-w-[280px] align-top">
+          <p class="text-xs font-extrabold leading-snug break-words whitespace-normal">${escapeHtml(emp.nama)}</p>
+          <div class="flex items-center justify-between gap-1.5 mt-1">
+            <p class="text-[10px] font-mono font-bold text-[var(--muted-foreground)]">${escapeHtml(emp.nik)}</p>
+            <select onchange="fillWholeMonthForEmployee('${nik}', this.value); this.value='';" title="Isi 1 bulan penuh untuk ${escapeHtml(emp.nama)}" class="text-[10px] font-bold px-1.5 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--content)] cursor-pointer shrink-0">
               <option value="">Set All</option>
               <option value="P">Semua P</option>
               <option value="S">Semua S</option>
@@ -6006,6 +6004,21 @@ function ensurePayrollFormulas_(ss) {
 
   const endRow = 1 + PAYROLL_MAX_ROWS;
   const dummyNames = ['Arya Pratama', 'Siti Nurhaliza', 'Budi Santoso', 'Dewi Lestari', 'Rizky Ramadhan', 'Wulan', 'Bunga'];
+  // Bersihkan juga data dummy lama dari Pengaturan_Sistem.PAYROLL_DATA agar tidak terbawa ke HTML (mis. EMP005 hadir=1)
+  try {
+    const savedPd = parseJsonSafe_(getSystemSetting_('PAYROLL_DATA'), {});
+    let cleanedPd = false;
+    Object.keys(savedPd || {}).forEach(mk => {
+      const mObj = savedPd[mk] || {};
+      Object.keys(mObj).forEach(nk => {
+        if (mObj[nk] && dummyNames.indexOf(String(mObj[nk].nama || '').trim()) !== -1) {
+          delete mObj[nk];
+          cleanedPd = true;
+        }
+      });
+    });
+    if (cleanedPd) setSystemSetting_('PAYROLL_DATA', JSON.stringify(savedPd));
+  } catch (e) {}
   const prevManual = {};
   if (sh.getLastRow() >= 2) {
     const oldRows = sh.getRange(2, 1, Math.min(sh.getLastRow() - 1, PAYROLL_MAX_ROWS), 25).getValues();
@@ -6346,6 +6359,16 @@ function ensurePayrollMonthEntry(monthKey, emp) {
     const cur = payrollData[monthKey][nik];
     cur.nama = emp.nama;
     cur.divisi = divName;
+    // Sinkronkan komponen gaji dari Master_Karyawan jika tidak di-override manual di modal edit payroll
+    if (!cur._manualSalaryOverride) {
+      if (emp.gajiPokok !== undefined) cur.gajiPokok = emp.gajiPokok;
+      if (emp.tunjangan !== undefined) cur.tunjangan = emp.tunjangan;
+      if (emp.uangMakan !== undefined) cur.uangMakan = emp.uangMakan;
+      if (emp.tarifLembur !== undefined) cur.tarifLembur = emp.tarifLembur;
+      if (emp.potTelat !== undefined) cur.potTelat = emp.potTelat;
+      if (emp.potAbsen !== undefined) cur.potAbsen = emp.potAbsen;
+      if (emp.bpjs !== undefined) cur.bpjs = emp.bpjs;
+    }
     if (autoBonus > 0 && !cur._manualBonusOverride) cur.bonus = autoBonus;
     if (autoKasbon > 0 && !cur._manualKasbonOverride) cur.kasbon = autoKasbon;
     payrollData[monthKey][nik] = computePayrollItem(cur);
@@ -7222,15 +7245,21 @@ function init() {
 
   initDeviceMode();
 
-  syncNowWithSheets(localStorage.getItem(KEY_DEVICE_MODE) === 'kiosk');
+  // Saat masuk mode Admin, matikan sync otomatis agar tidak menimpa/menarik berulang kali.
+  // Di mode Admin, sync hanya berjalan saat ada perubahan yang disimpan atau tombol Sync manual ditekan.
+  if (localStorage.getItem(KEY_DEVICE_MODE) === 'kiosk') {
+    syncNowWithSheets(true);
+  }
 
   setInterval(() => {
-    syncNowWithSheets(localStorage.getItem(KEY_DEVICE_MODE) === 'kiosk');
+    if (localStorage.getItem(KEY_DEVICE_MODE) === 'kiosk') {
+      syncNowWithSheets(true);
+    }
   }, 20000);
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      syncNowWithSheets(localStorage.getItem(KEY_DEVICE_MODE) === 'kiosk');
+    if (document.visibilityState === 'visible' && localStorage.getItem(KEY_DEVICE_MODE) === 'kiosk') {
+      syncNowWithSheets(true);
     }
   });
 }
