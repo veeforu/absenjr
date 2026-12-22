@@ -2641,17 +2641,46 @@ async function submitAdminPinModal(e) {
   enterKioskModeConfirmed();
 }
 
+let autoSyncTimerId = null;
+
+function isAdminKioskActive() {
+  const kioskEl = document.getElementById('kioskView');
+  if (kioskEl && !kioskEl.classList.contains('hidden')) return true;
+  try { return localStorage.getItem(KEY_DEVICE_MODE) === 'kiosk'; } catch (e) { return false; }
+}
+
+function stopAutoSyncTimer() {
+  if (autoSyncTimerId !== null) {
+    clearInterval(autoSyncTimerId);
+    autoSyncTimerId = null;
+  }
+}
+
+function startAutoSyncTimer() {
+  stopAutoSyncTimer();
+  if (isAdminKioskActive()) return;
+  autoSyncTimerId = setInterval(() => {
+    if (isAdminKioskActive()) {
+      stopAutoSyncTimer();
+      return;
+    }
+    syncNowWithSheets(false);
+  }, 20000);
+}
+
 function enterKioskModeConfirmed() {
   try { localStorage.setItem(KEY_DEVICE_MODE, 'kiosk'); } catch (e) {}
+  stopAutoSyncTimer();
   closeModal('account');
   showView('kiosk');
   rebuildFilters();
   filterData();
-  showToast('Beralih ke Mode Admin / Kios', 'success');
+  showToast('Beralih ke Mode Admin / Kios (auto-sync dimatikan)', 'success');
 }
 
 function switchToEmployeeMode() {
   try { localStorage.setItem(KEY_DEVICE_MODE, 'employee'); } catch (e) {}
+  startAutoSyncTimer();
   if (loggedInUser) {
     showView('employee');
     renderEmployeeDashboard();
@@ -7245,21 +7274,24 @@ function init() {
 
   initDeviceMode();
 
-  // Saat masuk mode Admin, matikan sync otomatis agar tidak menimpa/menarik berulang kali.
-  // Di mode Admin, sync hanya berjalan saat ada perubahan yang disimpan atau tombol Sync manual ditekan.
-  if (localStorage.getItem(KEY_DEVICE_MODE) === 'kiosk') {
-    syncNowWithSheets(true);
+  // Matikan SEMUA auto-sync ketika berada di Mode Admin / Kios (aman untuk iOS Safari, visibilitychange & bfcache).
+  // Di Mode Admin / Kios, sync hanya berjalan saat ada perubahan disimpan atau tombol Sync manual ditekan.
+  if (!isAdminKioskActive()) {
+    syncNowWithSheets(false);
+    startAutoSyncTimer();
+  } else {
+    stopAutoSyncTimer();
   }
 
-  setInterval(() => {
-    if (localStorage.getItem(KEY_DEVICE_MODE) === 'kiosk') {
-      syncNowWithSheets(true);
-    }
-  }, 20000);
-
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && localStorage.getItem(KEY_DEVICE_MODE) === 'kiosk') {
-      syncNowWithSheets(true);
+    if (document.visibilityState === 'visible' && !isAdminKioskActive()) {
+      syncNowWithSheets(false);
+    }
+  });
+
+  window.addEventListener('pageshow', () => {
+    if (isAdminKioskActive()) {
+      stopAutoSyncTimer();
     }
   });
 }
