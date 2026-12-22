@@ -1815,6 +1815,26 @@
     <span id="bgSyncCount" class="hidden px-1.5 py-0.5 rounded-md bg-black/15 font-mono text-[10px] shrink-0">0</span>
   </button>
 
+  <!-- FULL-SCREEN OVERLAY: GAGAL SYNC -->
+  <div id="syncErrorOverlay" class="hidden fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border-4 border-[#111111] bg-[#FFF8EC] shadow-[6px_6px_0_#111111] p-6 text-center space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-2xl border-2 border-[#111111] bg-[#FEE2E2] flex items-center justify-center text-3xl">⚠️</div>
+      <div class="space-y-1.5">
+        <h3 class="text-xl font-black text-[#991B1B]">Gagal Sinkronisasi</h3>
+        <p class="text-xs font-bold text-[#334155]">Koneksi ke Google Sheets terputus atau mengalami gangguan. Silakan coba sinkronisasi kembali.</p>
+        <p id="syncErrorDetail" class="text-[11px] font-mono bg-white border border-[#CBD5E1] rounded-xl px-3 py-2 text-[#475569] break-words"></p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+        <button type="button" id="syncRetryBtn" onclick="retrySyncFromOverlay()" class="flex-1 px-4 py-3 rounded-xl border-2 border-[#111111] bg-[#0E4194] text-white font-extrabold text-sm shadow-[3px_3px_0_#111111] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer">
+          🔄 Coba Sync Kembali
+        </button>
+        <button type="button" onclick="hideSyncErrorOverlay()" class="px-4 py-3 rounded-xl border-2 border-[#111111] bg-white text-[#111111] font-extrabold text-sm shadow-[3px_3px_0_#111111] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
 <script>
 // ════════════════════════════════════════════════════════════════════════════
 // KONFIGURASI DATABASE GOOGLE SHEETS, DIVISI & MASTER JADWAL BULANAN
@@ -3250,12 +3270,16 @@ async function syncNowWithSheets(isKiosk = false) {
           loginDotEl.classList.remove('bg-[var(--warning)]', 'bg-[var(--error)]');
           loginDotEl.classList.add('bg-[var(--success)]');
         }
+        hideSyncErrorOverlay();
         return true;
+      } else {
+        throw new Error(data.error || 'Respons Google Sheets tidak valid');
       }
     }
 
     if (cfg.sheetUrl) {
       await fetchFromGoogleSheets(true);
+      hideSyncErrorOverlay();
       return true;
     }
 
@@ -3266,10 +3290,47 @@ async function syncNowWithSheets(isKiosk = false) {
       loginDotEl.classList.remove('bg-[var(--warning)]', 'bg-[var(--success)]');
       loginDotEl.classList.add('bg-[var(--error)]');
     }
+    showSyncErrorOverlay((err && err.message) ? err.message : 'Cek koneksi internet atau URL Web App Apps Script.', isKiosk);
   } finally {
     if (icon) icon.classList.remove('animate-spin-fast');
   }
   return false;
+}
+
+let lastFailedSyncIsKiosk = false;
+function showSyncErrorOverlay(detailMsg, isKioskFlag = false) {
+  lastFailedSyncIsKiosk = !!isKioskFlag;
+  const ov = document.getElementById('syncErrorOverlay');
+  const detailEl = document.getElementById('syncErrorDetail');
+  const btn = document.getElementById('syncRetryBtn');
+  if (!ov) return;
+  if (detailEl) detailEl.textContent = String(detailMsg || 'Gagal terhubung ke Google Sheets.');
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = '🔄 Coba Sync Kembali';
+  }
+  ov.classList.remove('hidden');
+}
+
+function hideSyncErrorOverlay() {
+  const ov = document.getElementById('syncErrorOverlay');
+  if (ov) ov.classList.add('hidden');
+}
+
+async function retrySyncFromOverlay() {
+  const btn = document.getElementById('syncRetryBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Menyinkronkan...';
+  }
+  const ok = await syncNowWithSheets(lastFailedSyncIsKiosk);
+  if (ok) {
+    hideSyncErrorOverlay();
+    showToast('Sinkronisasi berhasil!', 'success');
+  } else if (btn) {
+    btn.disabled = false;
+    btn.textContent = '🔄 Coba Sync Kembali';
+  }
 }
 
 async function saveAndTestWebAppUrl() {
