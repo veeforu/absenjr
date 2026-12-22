@@ -1809,6 +1809,11 @@
 
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed left-4 right-4 z-[70] space-y-2 flex flex-col items-center pointer-events-none safe-top-pad"></div>
+  <button type="button" id="bgSyncBadge" onclick="if(loadPendingAttendanceQueue().length>0) flushPendingAttendanceQueue(false);" class="hidden fixed bottom-4 left-4 z-[75] flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-[#111111] shadow-[3px_3px_0_#111111] text-[11px] font-extrabold transition-all cursor-pointer max-w-[85vw]" title="Status penyimpanan latar belakang (klik untuk kirim ulang antrean)">
+    <span id="bgSyncSpinner" class="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin shrink-0"></span>
+    <span id="bgSyncText" class="truncate">Menyimpan di latar belakang...</span>
+    <span id="bgSyncCount" class="hidden px-1.5 py-0.5 rounded-md bg-black/15 font-mono text-[10px] shrink-0">0</span>
+  </button>
 
 <script>
 // ════════════════════════════════════════════════════════════════════════════
@@ -3056,6 +3061,11 @@ let pendingAttendanceUploads = 0;
 
 async function syncNowWithSheets(isKiosk = false) {
   if (pendingAttendanceUploads > 0) return false;
+  // Kirim ulang antrean foto absen yang gagal terlebih dahulu sebelum menarik data dari Sheets
+  if (loadPendingAttendanceQueue().length > 0) {
+    await flushPendingAttendanceQueue(false);
+  }
+  if (pendingAttendanceUploads > 0) return false;
   const cfg = getConfig();
   const icon = isKiosk ? document.getElementById('kioskSyncIcon') : document.getElementById('empSyncIcon');
   const statusEl = isKiosk ? document.getElementById('kioskSyncStatusText') : document.getElementById('empSyncStatusText');
@@ -3293,6 +3303,163 @@ async function saveAndTestWebAppUrl() {
   } catch (e) {
     showToast('Gagal menghubungi Web App. Pastikan Deploy sebagai Web App & Akses: Anyone.', 'error');
   }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ANTREAN OFFLINE ABSENSI + FOTO (SIMPAN LOKAL & KIRIM ULANG OTOMATIS)
+// ════════════════════════════════════════════════════════════════════════════
+const KEY_PENDING_ATTENDANCE = 'absensi_pending_attendance_v1';
+let memoryPendingQueue = [];
+let isFlushingPendingQueue = false;
+let bgSyncHideTimer = null;
+
+function updateBgSyncBadge(state, text, count) {
+  const badge = document.getElementById('bgSyncBadge');
+  const spinner = document.getElementById('bgSyncSpinner');
+  const textEl = document.getElementById('bgSyncText');
+  const countEl = document.getElementById('bgSyncCount');
+  if (!badge || !spinner || !textEl || !countEl) return;
+
+  if (bgSyncHideTimer) { clearTimeout(bgSyncHideTimer); bgSyncHideTimer = null; }
+
+  const pendingLen = typeof count === 'number' ? count : loadPendingAttendanceQueue().length;
+  badge.classList.remove('hidden', 'bg-[#FFD426]', 'bg-[#0E4194]', 'bg-[#16A34A]', 'bg-[#EA580C]', 'text-[#111111]', 'text-white');
+
+  if (state === 'saving') {
+    badge.classList.add('bg-[#0E4194]', 'text-white');
+    spinner.classList.remove('hidden');
+    textEl.textContent = text || 'Menyimpan foto absen ke Sheets...';
+  } else if (state === 'retrying') {
+    badge.classList.add('bg-[#FFD426]', 'text-[#111111]');
+    spinner.classList.remove('hidden');
+    textEl.textContent = text || 'Mengirim ulang antrean ke Sheets...';
+  } else if (state === 'queued') {
+    badge.classList.add('bg-[#EA580C]', 'text-white');
+    spinner.classList.add('hidden');
+    textEl.textContent = text || 'Tersimpan lokal • Ketuk untuk kirim ulang';
+  } else if (state === 'done') {
+    badge.classList.add('bg-[#16A34A]', 'text-white');
+    spinner.classList.add('hidden');
+    textEl.textContent = text || 'Tersimpan di Google Sheets ✓';
+    bgSyncHideTimer = setTimeout(() => {
+      if (pendingAttendanceUploads === 0 && loadPendingAttendanceQueue().length === 0) {
+        badge.classList.add('hidden');
+      }
+    }, 3500);
+  } else {
+    badge.classList.add('hidden');
+    return;
+  }
+
+  if (pendingLen > 0) {
+    countEl.textContent = String(pendingLen);
+    countEl.classList.remove('hidden');
+  } else {
+    countEl.classList.add('hidden');
+  }
+}
+
+function loadPendingAttendanceQueue() {
+  try {
+    const raw = localStorage.getItem(KEY_PENDING_ATTENDANCE);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        memoryPendingQueue = parsed;
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return Array.isArray(memoryPendingQueue) ? memoryPendingQueue : [];
+}
+
+function savePendingAttendanceQueue(queue) {
+  memoryPendingQueue = Array.isArray(queue) ? queue : [];
+  try {
+    localStorage.setItem(KEY_PENDING_ATTENDANCE, JSON.stringify(memoryPendingQueue));
+  } catch (e) {
+    // Jika localStorage penuh (QuotaExceededError di iOS/Safari), tetap disimpan di memori untuk retry segera
+  }
+}
+
+function enqueuePendingAttendance(payload, reason) {
+  const queue = loadPendingAttendanceQueue();
+  const dedupeKey = `${String(payload.nik || '').toUpperCase()}|${payload.date || ''}|${payload.type || ''}|${payload.time || ''}`;
+  const existingIdx = queue.findIndex(item => item.dedupeKey === dedupeKey);
+  const entry = {
+    dedupeKey,
+    payload: { ...payload },
+    reason: reason || 'Gagal kirim',
+    retries: existingIdx !== -1 ? (queue[existingIdx].retries || 0) : 0,
+    queuedAt: new Date().toISOString()
+  };
+  if (existingIdx !== -1) queue[existingIdx] = entry;
+  else queue.push(entry);
+  savePendingAttendanceQueue(queue);
+  updateBgSyncBadge('queued', `Antrean lokal: ${queue.length} • Ketuk kirim ulang`, queue.length);
+  return queue.length;
+}
+
+async function flushPendingAttendanceQueue(silent = false) {
+  if (isFlushingPendingQueue) return 0;
+  const cfg = getConfig();
+  if (!cfg.webAppUrl) return 0;
+  const queue = loadPendingAttendanceQueue();
+  if (queue.length === 0) return 0;
+
+  isFlushingPendingQueue = true;
+  let sentCount = 0;
+  const remaining = [];
+
+  try {
+    for (let i = 0; i < queue.length; i++) {
+      const item = queue[i];
+      if (!item || !item.payload) continue;
+      updateBgSyncBadge('retrying', `Mengirim ulang absensi (${i + 1}/${queue.length})...`, queue.length - sentCount);
+      pendingAttendanceUploads++;
+      let ok = false;
+      let photoErr = '';
+      try {
+        ok = await pushPayloadToSheets(item.payload, true);
+        if (ok && lastPushResponse && lastPushResponse.photoError) {
+          photoErr = String(lastPushResponse.photoError);
+        }
+      } catch (e) {
+        ok = false;
+      } finally {
+        pendingAttendanceUploads = Math.max(0, pendingAttendanceUploads - 1);
+      }
+
+      if (ok && !photoErr) {
+        sentCount++;
+      } else {
+        item.retries = (item.retries || 0) + 1;
+        item.reason = photoErr ? ('Foto gagal ke Drive: ' + photoErr) : 'Gagal terhubung ke Sheets';
+        remaining.push(item);
+      }
+    }
+    savePendingAttendanceQueue(remaining);
+
+    if (remaining.length === 0 && sentCount > 0) {
+      updateBgSyncBadge('done', `${sentCount} absensi tertunda terkirim ✓`, 0);
+    } else if (remaining.length > 0) {
+      updateBgSyncBadge('queued', `Antrean lokal: ${remaining.length} • Ketuk kirim ulang`, remaining.length);
+    } else {
+      updateBgSyncBadge('hide', '', 0);
+    }
+
+    if (sentCount > 0 && !silent) {
+      showToast(
+        remaining.length === 0
+          ? `${sentCount} foto & data absensi tertunda berhasil dikirim ulang ke Google Sheets!`
+          : `${sentCount} absensi terkirim, masih ${remaining.length} dalam antrean lokal.`,
+        'success'
+      );
+    }
+  } finally {
+    isFlushingPendingQueue = false;
+  }
+  return sentCount;
 }
 
 let lastPushResponse = null;
@@ -3763,6 +3930,7 @@ async function captureAttendancePhoto() {
 
   const locationText = currentGpsCoords ? `${currentGpsCoords.lat}, ${currentGpsCoords.lng}` : 'Mobile Web';
   pendingAttendanceUploads++;
+  updateBgSyncBadge('saving', `Menyimpan foto absen ${emp.nama}...`, loadPendingAttendanceQueue().length);
   try {
     const ok = await pushPayloadToSheets({
       action: 'attendance_event',
@@ -3779,12 +3947,32 @@ async function captureAttendancePhoto() {
       location: locationText,
       device: navigator.userAgent.includes('Mobile') ? 'Smartphone' : 'Tablet/PC'
     }, true);
-    if (ok) {
-      if (lastPushResponse && lastPushResponse.photoError) {
-        showToast('Absensi tersimpan, tapi foto gagal ke Drive: ' + lastPushResponse.photoError, 'info');
-      } else {
-        showToast('Absensi & link foto tersimpan di Google Sheets!', 'success');
-      }
+    const attendancePayload = {
+      action: 'attendance_event',
+      nik: emp.nik,
+      divisi: eff.divisi,
+      shiftCode: eff.code,
+      type: type,
+      time: timeHHMM,
+      date: dateIso,
+      status: emp.status,
+      durasiIstirahat: formatDurationMinutes(getBreakDurationMinutes(emp)),
+      totalJam: emp.totalJam,
+      photoBase64: photoDataUrl,
+      location: locationText,
+      device: navigator.userAgent.includes('Mobile') ? 'Smartphone' : 'Tablet/PC'
+    };
+    if (ok && !(lastPushResponse && lastPushResponse.photoError)) {
+      const rem = loadPendingAttendanceQueue().length;
+      if (rem === 0) updateBgSyncBadge('done', `Foto absen ${emp.nama} tersimpan ✓`, 0);
+      else updateBgSyncBadge('queued', `Antrean lokal: ${rem} • Ketuk kirim ulang`, rem);
+      showToast('Absensi & link foto tersimpan di Google Sheets!', 'success');
+    } else {
+      const reason = (ok && lastPushResponse && lastPushResponse.photoError)
+        ? ('Foto gagal ke Drive: ' + lastPushResponse.photoError)
+        : 'Koneksi / Sheets gagal';
+      const qLen = enqueuePendingAttendance(attendancePayload, reason);
+      showToast(`Tersimpan lokal (antrean: ${qLen}). Akan dikirim ulang otomatis ke Google Sheets.`, 'info');
     }
   } finally {
     pendingAttendanceUploads = Math.max(0, pendingAttendanceUploads - 1);
@@ -7289,9 +7477,29 @@ function init() {
     }
   });
 
+  // Kirim ulang antrean absensi/foto yang gagal saat aplikasi dibuka, kembali online, atau tiap 30 dtk jika ada antrean
+  const initialPending = loadPendingAttendanceQueue().length;
+  if (initialPending > 0) {
+    updateBgSyncBadge('queued', `Antrean lokal: ${initialPending} • Ketuk kirim ulang`, initialPending);
+    flushPendingAttendanceQueue(false);
+  }
+  window.addEventListener('online', () => {
+    if (loadPendingAttendanceQueue().length > 0) {
+      flushPendingAttendanceQueue(false);
+    }
+  });
+  setInterval(() => {
+    if (loadPendingAttendanceQueue().length > 0) {
+      flushPendingAttendanceQueue(false);
+    }
+  }, 30000);
+
   window.addEventListener('pageshow', () => {
     if (isAdminKioskActive()) {
       stopAutoSyncTimer();
+    }
+    if (loadPendingAttendanceQueue().length > 0) {
+      flushPendingAttendanceQueue(false);
     }
   });
 }
