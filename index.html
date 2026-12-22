@@ -3975,69 +3975,55 @@ async function captureAttendancePhoto() {
   else if (type === 'breakEnd') emp.photoBreakEnd = photoDataUrl;
   else if (type === 'out') emp.photoOut = photoDataUrl;
 
+  // 1. SIMPAN LOKAL TERLEBIH DAHULU (state karyawan + sesi aktif + antrean offline)
+  const locationText = currentGpsCoords ? `${currentGpsCoords.lat}, ${currentGpsCoords.lng}` : 'Mobile Web';
+  const attendancePayload = {
+    action: 'attendance_event',
+    nik: emp.nik,
+    divisi: eff.divisi,
+    shiftCode: eff.code,
+    type: type,
+    time: timeHHMM,
+    date: dateIso,
+    status: emp.status,
+    durasiIstirahat: formatDurationMinutes(getBreakDurationMinutes(emp)),
+    totalJam: emp.totalJam,
+    photoBase64: photoDataUrl,
+    location: locationText,
+    device: navigator.userAgent.includes('Mobile') ? 'Smartphone' : 'Tablet/PC'
+  };
+
+  if (loggedInUser && String(loggedInUser.nik || '').toUpperCase() === String(emp.nik || '').toUpperCase()) {
+    loggedInUser = emp;
+    try {
+      if (localStorage.getItem(KEY_CURRENT_USER)) {
+        localStorage.setItem(KEY_CURRENT_USER, JSON.stringify(emp));
+      }
+    } catch (e) {}
+  }
+
+  saveEmployees();
+  enqueuePendingAttendance(attendancePayload, 'Menunggu dikirim ke Sheets');
+
+  // 2. LANGSUNG PERBARUI UI & TOMBOL ABSEN SECARA INSTAN (tanpa menunggu upload selesai)
   playShutterSound();
   closePhotoModal();
-  saveEmployees();
   renderEmployeeDashboard();
   filterData();
 
   const msgMap = {
-    in: `Masuk ${emp.nama} (${timeHHMM} • ${emp.status})`,
-    breakStart: `Istirahat ${emp.nama} (${timeHHMM})`,
-    breakEnd: `Selesai Istirahat ${emp.nama} (${timeHHMM})`,
-    out: `Pulang ${emp.nama} (${timeHHMM} • Total: ${emp.totalJam})`
+    in: `Masuk ${emp.nama} (${timeHHMM} • ${emp.status}) — tersimpan di perangkat`,
+    breakStart: `Istirahat ${emp.nama} (${timeHHMM}) — tersimpan di perangkat`,
+    breakEnd: `Selesai Istirahat ${emp.nama} (${timeHHMM}) — tersimpan di perangkat`,
+    out: `Pulang ${emp.nama} (${timeHHMM} • Total: ${emp.totalJam}) — tersimpan di perangkat`
   };
   showToast(msgMap[type], type === 'in' && emp.status === 'Terlambat' ? 'info' : 'success');
 
-  const locationText = currentGpsCoords ? `${currentGpsCoords.lat}, ${currentGpsCoords.lng}` : 'Mobile Web';
-  pendingAttendanceUploads++;
+  // 3. KIRIM OTOMATIS KE DATABASE DI LATAR BELAKANG (non-blocking)
   updateBgSyncBadge('saving', `Menyimpan foto absen ${emp.nama}...`, loadPendingAttendanceQueue().length);
-  try {
-    const ok = await pushPayloadToSheets({
-      action: 'attendance_event',
-      nik: emp.nik,
-      divisi: eff.divisi,
-      shiftCode: eff.code,
-      type: type,
-      time: timeHHMM,
-      date: dateIso,
-      status: emp.status,
-      durasiIstirahat: formatDurationMinutes(getBreakDurationMinutes(emp)),
-      totalJam: emp.totalJam,
-      photoBase64: photoDataUrl,
-      location: locationText,
-      device: navigator.userAgent.includes('Mobile') ? 'Smartphone' : 'Tablet/PC'
-    }, true);
-    const attendancePayload = {
-      action: 'attendance_event',
-      nik: emp.nik,
-      divisi: eff.divisi,
-      shiftCode: eff.code,
-      type: type,
-      time: timeHHMM,
-      date: dateIso,
-      status: emp.status,
-      durasiIstirahat: formatDurationMinutes(getBreakDurationMinutes(emp)),
-      totalJam: emp.totalJam,
-      photoBase64: photoDataUrl,
-      location: locationText,
-      device: navigator.userAgent.includes('Mobile') ? 'Smartphone' : 'Tablet/PC'
-    };
-    if (ok && !(lastPushResponse && lastPushResponse.photoError)) {
-      const rem = loadPendingAttendanceQueue().length;
-      if (rem === 0) updateBgSyncBadge('done', `Foto absen ${emp.nama} tersimpan ✓`, 0);
-      else updateBgSyncBadge('queued', `Antrean lokal: ${rem} • Ketuk kirim ulang`, rem);
-      showToast('Absensi & link foto tersimpan di Google Sheets!', 'success');
-    } else {
-      const reason = (ok && lastPushResponse && lastPushResponse.photoError)
-        ? ('Foto gagal ke Drive: ' + lastPushResponse.photoError)
-        : 'Koneksi / Sheets gagal';
-      const qLen = enqueuePendingAttendance(attendancePayload, reason);
-      showToast(`Tersimpan lokal (antrean: ${qLen}). Akan dikirim ulang otomatis ke Google Sheets.`, 'info');
-    }
-  } finally {
-    pendingAttendanceUploads = Math.max(0, pendingAttendanceUploads - 1);
-  }
+  setTimeout(() => {
+    flushPendingAttendanceQueue(false);
+  }, 50);
 }
 
 function viewFullPhoto(idx, type) {
