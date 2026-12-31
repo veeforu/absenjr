@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1zK4jHesgL9pjVOHFlvAQCGYsf14a5k6J=w256">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Lora:ital,wght@0,500;0,600;1,500;1,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Pixelify+Sans:wght@600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Lora:ital,wght@0,500;0,600;1,500;1,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Pixelify+Sans:wght@600;700&family=Chakra+Petch:wght@600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <style>
@@ -2101,6 +2101,610 @@
     }
   </style>
 
+
+  <style id="jr-pixel-box-ui">
+    /* ═══════════════════════════════════════════════════════════════════
+       PIXEL-ART RETRO BEVEL BOX UI — ADAPTED FROM STORAGE (index.html)
+       Harmonized with Jiwa Raga Absensi & Admin (Light & Dark Mode)
+       NOTE: #modal-payslip .jr-payslip-sheet is intentionally excluded
+       so the printed official Times New Roman payslip remains untouched.
+       ═══════════════════════════════════════════════════════════════════ */
+
+    .font-pixel {
+      font-family: 'Chakra Petch', 'Pixelify Sans', 'Space Mono', ui-monospace, monospace;
+      letter-spacing: 0.02em;
+    }
+
+    /* ─── Core Stepped Pixel Bar Buttons (from Storage) ─── */
+    .px-bar {
+      --px-main: #F7B500;
+      --px-top: #FFD426;
+      --px-shine: #FFF08A;
+      --px-bottom: #C97D00;
+      --px-badge-bg: #D98200;
+      --px-badge-border: #1A1200;
+      --px-outline: #141414;
+      --px-shadow: rgba(20, 20, 20, 0.24);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border: 0 !important;
+      border-radius: 3px !important;
+      color: #FFFFFF !important;
+      font-family: 'Chakra Petch', 'Plus Jakarta Sans', ui-monospace, monospace;
+      font-weight: 700;
+      font-size: 12.5px;
+      line-height: 1.1;
+      text-align: left;
+      text-shadow:
+        0 2px 0 rgba(0, 0, 0, 0.42),
+        1px 1px 0 rgba(0, 0, 0, 0.25),
+        -1px 1px 0 rgba(0, 0, 0, 0.22);
+      background: linear-gradient(180deg, var(--px-top) 0%, var(--px-top) 36%, var(--px-main) 36%, var(--px-main) 78%, var(--px-bottom) 78%, var(--px-bottom) 100%) !important;
+      box-shadow:
+        0 -2.5px 0 0 var(--px-outline),
+        0  2.5px 0 0 var(--px-outline),
+        -2.5px 0 0 0 var(--px-outline),
+         2.5px 0 0 0 var(--px-outline),
+        -1.5px -1.5px 0 0 var(--px-outline),
+         1.5px -1.5px 0 0 var(--px-outline),
+        -1.5px  1.5px 0 0 var(--px-outline),
+         1.5px  1.5px 0 0 var(--px-outline),
+        inset 0 2px 0 0 var(--px-shine),
+        inset 0 -3px 0 0 var(--px-bottom),
+        inset 2px 0 0 0 rgba(255, 255, 255, 0.22),
+        inset -2px 0 0 0 rgba(0, 0, 0, 0.14),
+        3.5px 4.5px 0 0 var(--px-shadow) !important;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      image-rendering: pixelated;
+    }
+
+    .px-bar::before {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 8px;
+      right: 18px;
+      height: 2px;
+      pointer-events: none;
+      background-image:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.85) 0 42%, transparent 42% 46%,
+          rgba(255, 255, 255, 0.85) 46% 49%, transparent 49% 52%,
+          rgba(255, 255, 255, 0.85) 52% 55%, transparent 55% 58%,
+          rgba(255, 255, 255, 0.72) 58% 61%, transparent 61% 100%);
+      opacity: 0.75;
+    }
+
+    .px-bar:hover {
+      filter: brightness(1.06);
+      transform: translate(-1px, -1px);
+      box-shadow:
+        0 -2.5px 0 0 var(--px-outline),
+        0  2.5px 0 0 var(--px-outline),
+        -2.5px 0 0 0 var(--px-outline),
+         2.5px 0 0 0 var(--px-outline),
+        -1.5px -1.5px 0 0 var(--px-outline),
+         1.5px -1.5px 0 0 var(--px-outline),
+        -1.5px  1.5px 0 0 var(--px-outline),
+         1.5px  1.5px 0 0 var(--px-outline),
+        inset 0 2px 0 0 var(--px-shine),
+        inset 0 -3px 0 0 var(--px-bottom),
+        inset 2px 0 0 0 rgba(255, 255, 255, 0.30),
+        inset -2px 0 0 0 rgba(0, 0, 0, 0.14),
+        4.5px 5.5px 0 0 var(--px-shadow) !important;
+    }
+
+    .px-bar:active {
+      transform: translate(2px, 2px);
+      box-shadow:
+        0 -2.5px 0 0 var(--px-outline),
+        0  2.5px 0 0 var(--px-outline),
+        -2.5px 0 0 0 var(--px-outline),
+         2.5px 0 0 0 var(--px-outline),
+        -1.5px -1.5px 0 0 var(--px-outline),
+         1.5px -1.5px 0 0 var(--px-outline),
+        -1.5px  1.5px 0 0 var(--px-outline),
+         1.5px  1.5px 0 0 var(--px-outline),
+        inset 0 2px 0 0 rgba(0, 0, 0, 0.12),
+        inset 0 -1px 0 0 var(--px-bottom),
+        1.5px 1.5px 0 0 var(--px-shadow) !important;
+    }
+
+    .px-bar.is-active {
+      filter: brightness(1.04);
+      transform: translate(-1px, -1px);
+      box-shadow:
+        0 -2.5px 0 0 var(--px-outline),
+        0  2.5px 0 0 var(--px-outline),
+        -2.5px 0 0 0 var(--px-outline),
+         2.5px 0 0 0 var(--px-outline),
+        -1.5px -1.5px 0 0 var(--px-outline),
+         1.5px -1.5px 0 0 var(--px-outline),
+        -1.5px  1.5px 0 0 var(--px-outline),
+         1.5px  1.5px 0 0 var(--px-outline),
+        0 0 0 4.5px #FFD426,
+        inset 0 2px 0 0 var(--px-shine),
+        inset 0 -3px 0 0 var(--px-bottom),
+        5px 6px 0 0 var(--px-shadow) !important;
+    }
+
+    html.dark .px-bar {
+      --px-outline: #050914;
+      --px-shadow: rgba(0, 0, 0, 0.52);
+    }
+
+    html.dark .px-bar.is-active {
+      box-shadow:
+        0 -2.5px 0 0 var(--px-outline),
+        0  2.5px 0 0 var(--px-outline),
+        -2.5px 0 0 0 var(--px-outline),
+         2.5px 0 0 0 var(--px-outline),
+        -1.5px -1.5px 0 0 var(--px-outline),
+         1.5px -1.5px 0 0 var(--px-outline),
+        -1.5px  1.5px 0 0 var(--px-outline),
+         1.5px  1.5px 0 0 var(--px-outline),
+        0 0 0 4px #FFFFFF,
+        inset 0 2px 0 0 var(--px-shine),
+        inset 0 -3px 0 0 var(--px-bottom),
+        5px 6px 0 0 var(--px-shadow) !important;
+    }
+
+    /* Color Themes from Storage */
+    .px-bar-yellow {
+      --px-top: #FFC814;
+      --px-main: #EE9B00;
+      --px-shine: #FFEE85;
+      --px-bottom: #B86B00;
+      --px-badge-bg: #C47000;
+      --px-badge-border: #1A1200;
+    }
+    .px-bar-green {
+      --px-top: #3BBF24;
+      --px-main: #239A1A;
+      --px-shine: #8AE86B;
+      --px-bottom: #14630E;
+      --px-badge-bg: #116D15;
+      --px-badge-border: #0C2E08;
+    }
+    .px-bar-blue {
+      --px-top: #18B2E0;
+      --px-main: #068AB8;
+      --px-shine: #7EE3FF;
+      --px-bottom: #045C87;
+      --px-badge-bg: #0D509F;
+      --px-badge-border: #072245;
+    }
+    .px-bar-red {
+      --px-top: #F23829;
+      --px-main: #D21D13;
+      --px-shine: #FF8770;
+      --px-bottom: #8E110B;
+      --px-badge-bg: #A8140E;
+      --px-badge-border: #330604;
+    }
+
+    /* Compact variant */
+    .px-bar-sm {
+      width: auto;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      gap: 6px;
+      justify-content: center;
+      box-shadow:
+        0 -2px 0 0 var(--px-outline),
+        0  2px 0 0 var(--px-outline),
+        -2px 0 0 0 var(--px-outline),
+         2px 0 0 0 var(--px-outline),
+        -1px -1px 0 0 var(--px-outline),
+         1px -1px 0 0 var(--px-outline),
+        -1px  1px 0 0 var(--px-outline),
+         1px  1px 0 0 var(--px-outline),
+        inset 0 2px 0 0 var(--px-shine),
+        inset 0 -2px 0 0 var(--px-bottom),
+        2.5px 3px 0 0 var(--px-shadow) !important;
+    }
+    .px-bar-sm::before {
+      left: 6px;
+      right: 12px;
+      top: 2px;
+    }
+
+    /* Recessed Pixel Count Badge */
+    .px-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 3px;
+      background: var(--px-badge-bg, #0E4194);
+      color: #FFFFFF;
+      font-family: 'Chakra Petch', ui-monospace, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      box-shadow:
+        0 -2px 0 0 var(--px-badge-border, #072245),
+        0  2px 0 0 var(--px-badge-border, #072245),
+        -2px 0 0 0 var(--px-badge-border, #072245),
+         2px 0 0 0 var(--px-badge-border, #072245),
+        inset 0 2px 0 0 rgba(0, 0, 0, 0.24),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.16);
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    /* Pixel Utility Button */
+    .px-util-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 3px !important;
+      font-family: 'Chakra Petch', 'Plus Jakarta Sans', ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--foreground);
+      background: var(--card);
+      border: 2px solid #141414 !important;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.68), inset 0 -2px 0 rgba(0, 0, 0, 0.08), 2.5px 2.5px 0 #141414 !important;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.08s ease, color 0.08s ease;
+    }
+    html.dark .px-util-btn {
+      background: #1B336B;
+      color: #FBF7EE;
+      border-color: rgba(251, 247, 238, 0.82) !important;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14), inset 0 -2px 0 rgba(0, 0, 0, 0.30), 2.5px 2.5px 0 #050914 !important;
+    }
+    .px-util-btn:hover {
+      background: #FFD426 !important;
+      color: #111111 !important;
+      transform: translate(-1px, -1px);
+      box-shadow: inset 0 2px 0 #FFF399, inset 0 -2px 0 #C87B00, 3.5px 3.5px 0 #141414 !important;
+    }
+    .px-util-btn:active {
+      transform: translate(1.5px, 1.5px);
+      box-shadow: 1px 1px 0 #141414 !important;
+    }
+
+    /* ─── Cards & Containers -> Crisp Pixel Beveled Boxes ─── */
+    .jr-card,
+    .jr-card-lg {
+      border-radius: 6px !important;
+      border: 2.5px solid #141414 !important;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.72),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.07),
+        4px 4px 0 rgba(20, 20, 20, 0.24) !important;
+    }
+    html.dark .jr-card,
+    html.dark .jr-card-lg {
+      border-color: rgba(251, 247, 238, 0.85) !important;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.36),
+        4px 4px 0 #050914 !important;
+    }
+
+    /* ─── Buttons & Pills -> Crisp Pixel Beveled Controls ─── */
+    .jr-btn {
+      border-radius: 4px !important;
+      border: 2px solid #141414 !important;
+      font-family: 'Chakra Petch', 'Plus Jakarta Sans', ui-monospace, monospace;
+      letter-spacing: 0.015em;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.36),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+        3px 3px 0 rgba(20, 20, 20, 0.32) !important;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease !important;
+    }
+    .jr-btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translate(-1px, -1px);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.48),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+        4px 4px 0 rgba(20, 20, 20, 0.36) !important;
+    }
+    .jr-btn:active:not(:disabled) {
+      transform: translate(1.5px, 1.5px);
+      box-shadow:
+        inset 0 1px 0 rgba(0, 0, 0, 0.12),
+        1px 1px 0 rgba(20, 20, 20, 0.32) !important;
+    }
+    html.dark .jr-btn {
+      border-color: rgba(251, 247, 238, 0.85) !important;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.32),
+        3px 3px 0 #050914 !important;
+    }
+
+    .jr-pill {
+      border-radius: 4px !important;
+      border: 2px solid #141414 !important;
+      font-family: 'Chakra Petch', 'Plus Jakarta Sans', ui-monospace, monospace;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -1.5px 0 rgba(0, 0, 0, 0.12),
+        2px 2px 0 rgba(20, 20, 20, 0.28) !important;
+    }
+    html.dark .jr-pill {
+      border-color: rgba(251, 247, 238, 0.8) !important;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -1.5px 0 rgba(0, 0, 0, 0.28),
+        2px 2px 0 #050914 !important;
+    }
+
+    /* Preserve smooth morph tab pills inside segmented controls */
+    .jr-morph-group.jr-has-pill {
+      border-radius: 5px !important;
+      border: 2px solid #141414 !important;
+      box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.08), 2px 2px 0 rgba(20, 20, 20, 0.2) !important;
+    }
+    html.dark .jr-morph-group.jr-has-pill {
+      border-color: rgba(251, 247, 238, 0.72) !important;
+      box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.3), 2px 2px 0 #050914 !important;
+    }
+    .jr-morph-group .jr-morph-pill {
+      border-radius: 3px !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), inset 0 -1.5px 0 rgba(0, 0, 0, 0.15) !important;
+    }
+
+    /* ─── Inputs, Selects, Textareas -> Recessed Pixel Boxes ─── */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.jr-clockin-input),
+    select,
+    textarea {
+      border-radius: 4px !important;
+    }
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.jr-clockin-input):focus,
+    select:focus,
+    textarea:focus {
+      box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.06), 0 0 0 2px #0E4194 !important;
+    }
+    html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.jr-clockin-input):focus,
+    html.dark select:focus,
+    html.dark textarea:focus {
+      box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.28), 0 0 0 2px #FFD426 !important;
+    }
+
+    /* ─── 3-Band Pixel Status Pills ─── */
+    .status-pill {
+      border-radius: 3px !important;
+      border: 2px solid #141414 !important;
+      font-family: 'Chakra Petch', 'Plus Jakarta Sans', ui-monospace, monospace !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.03em;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+        2px 2px 0 rgba(20, 20, 20, 0.26) !important;
+    }
+    .status-hadir {
+      background: linear-gradient(180deg, #D5EA78 0%, #D5EA78 38%, #B9D256 38%, #B9D256 80%, #8CA631 80%, #8CA631 100%) !important;
+      color: #111111 !important;
+    }
+    .status-terlambat {
+      background: linear-gradient(180deg, #FFE047 0%, #FFE047 38%, #FFD426 38%, #FFD426 80%, #C98C00 80%, #C98C00 100%) !important;
+      color: #111111 !important;
+    }
+    .status-absen {
+      background: linear-gradient(180deg, #F25849 0%, #F25849 38%, #D92B20 38%, #D92B20 80%, #96140D 80%, #96140D 100%) !important;
+      color: #FFFFFF !important;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    }
+    .status-off {
+      background: linear-gradient(180deg, #64748B 0%, #64748B 38%, #475569 38%, #475569 80%, #334155 80%, #334155 100%) !important;
+      color: #FFFFFF !important;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    }
+    html.dark .status-pill {
+      border-color: #050914 !important;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+        2px 2px 0 #050914 !important;
+    }
+
+    /* ─── 3-Band Pixel Shift Badges ─── */
+    .shift-badge-P,
+    .shift-badge-S,
+    .shift-badge-LS,
+    .shift-badge-OFF,
+    .shift-badge-CUTI {
+      border-radius: 3px !important;
+      font-family: 'Chakra Petch', ui-monospace, monospace !important;
+      font-weight: 700 !important;
+      border: 1.5px solid #141414 !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), inset 0 -1.5px 0 rgba(0, 0, 0, 0.14), 1.5px 1.5px 0 rgba(20, 20, 20, 0.22) !important;
+    }
+
+    /* ─── Beveled Blue Headers with Dotted Pixel Shine Trail ─── */
+    #view-kiosk > header,
+    #view-employee > header {
+      position: relative;
+      background: linear-gradient(180deg, #1655B8 0%, #1655B8 40%, #0E4194 40%, #0E4194 82%, #082B66 82%, #082B66 100%) !important;
+      border-bottom: 3px solid #141414 !important;
+      box-shadow: inset 0 2px 0 rgba(130, 190, 255, 0.55), 0 4px 0 rgba(20, 20, 20, 0.22) !important;
+    }
+    #view-kiosk > header::before,
+    #view-employee > header::before {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 16px;
+      width: 240px;
+      max-width: 46%;
+      height: 2px;
+      pointer-events: none;
+      background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.72) 0 44%, transparent 44% 49%, rgba(255, 255, 255, 0.65) 49% 54%, transparent 54% 58%, rgba(255, 255, 255, 0.55) 58% 62%, transparent 62% 100%);
+      opacity: 0.75;
+      z-index: 1;
+    }
+    html.dark #view-kiosk > header,
+    html.dark #view-employee > header {
+      border-bottom-color: rgba(251, 247, 238, 0.85) !important;
+      box-shadow: inset 0 2px 0 rgba(130, 190, 255, 0.35), 0 4px 0 #050914 !important;
+    }
+
+    /* ─── Clock-In Machine Retro Pixel Frame (Login View) ─── */
+    .jr-clockin-machine {
+      border-radius: 8px !important;
+      border: 3px solid #141414 !important;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.62),
+        inset 0 -4px 0 rgba(0, 0, 0, 0.14),
+        6px 6px 0 rgba(20, 20, 20, 0.30) !important;
+    }
+    html.dark .jr-clockin-machine {
+      border-color: #FBF7EE !important;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -4px 0 rgba(0, 0, 0, 0.38),
+        6px 6px 0 #050914 !important;
+    }
+    .jr-clockin-header {
+      position: relative;
+      background: linear-gradient(180deg, #1655B8 0%, #1655B8 40%, #0E4194 40%, #0E4194 82%, #082B66 82%, #082B66 100%) !important;
+      box-shadow: inset 0 2px 0 rgba(130, 190, 255, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.25) !important;
+    }
+    .jr-clockin-header::before {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 12px;
+      width: 44%;
+      height: 2px;
+      pointer-events: none;
+      background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.72) 0 48%, transparent 48% 54%, rgba(255, 255, 255, 0.65) 54% 62%, transparent 62% 68%, rgba(255, 255, 255, 0.52) 68% 74%, transparent 74% 100%);
+      opacity: 0.78;
+    }
+    .jr-clockin-punch-btn {
+      border-radius: 5px !important;
+      font-family: 'Chakra Petch', 'Plus Jakarta Sans', ui-monospace, monospace !important;
+      letter-spacing: 0.04em !important;
+      background: linear-gradient(180deg, #FF6B35 0%, #FF6B35 38%, #F25019 38%, #F25019 80%, #B83307 80%, #B83307 100%) !important;
+      border: 2.5px solid #141414 !important;
+      box-shadow: inset 0 2px 0 #FFA07A, inset 0 -3px 0 #9A2904, 4px 4px 0 rgba(20, 20, 20, 0.34) !important;
+      text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.35);
+    }
+    .jr-clockin-punch-btn:hover {
+      filter: brightness(1.06);
+      transform: translate(-1px, -1px);
+    }
+    .jr-clockin-punch-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.14), 1.5px 1.5px 0 rgba(20, 20, 20, 0.34) !important;
+    }
+
+    /* ─── Live Clocks & Sync Banner -> Pixel Badge Strip ─── */
+    #kioskLiveClock,
+    #empLiveClock {
+      font-family: 'Chakra Petch', 'Space Mono', ui-monospace, monospace !important;
+      letter-spacing: 0.04em;
+    }
+    #empSyncBanner {
+      border-radius: 5px !important;
+      border: 2px solid #141414 !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), 3px 3px 0 rgba(20, 20, 20, 0.22) !important;
+    }
+    html.dark #empSyncBanner {
+      border-color: rgba(251, 247, 238, 0.78) !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.12), 3px 3px 0 #050914 !important;
+    }
+
+    /* ─── Admin Left Auto-Hide Sidebar -> Crisp Pixel Panel ─── */
+    #desktopLeftSidebar {
+      border-radius: 0 6px 6px 0 !important;
+      border: 2.5px solid #141414 !important;
+      border-left: 0 !important;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 5px 5px 0 rgba(20, 20, 20, 0.26) !important;
+    }
+    html.dark #desktopLeftSidebar {
+      border-color: rgba(251, 247, 238, 0.85) !important;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), 5px 5px 0 #050914 !important;
+    }
+    #desktopLeftSidebar > button[onclick="toggleDesktopSidebarPin()"] {
+      border-radius: 0 4px 4px 0 !important;
+      border: 2.5px solid #141414 !important;
+      border-left: 0 !important;
+      background: linear-gradient(180deg, #FFE047 0%, #FFE047 38%, #FBBF18 38%, #FBBF18 82%, #C98C00 82%, #C98C00 100%) !important;
+      box-shadow: inset 0 1.5px 0 #FFF3A1, 3px 3px 0 rgba(20, 20, 20, 0.28) !important;
+    }
+    #desktopSidebarPinBtn {
+      border-radius: 3px !important;
+      font-family: 'Chakra Petch', monospace !important;
+      border: 1.5px solid #141414 !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 1.5px 1.5px 0 rgba(20, 20, 20, 0.22) !important;
+    }
+
+    /* ─── Beveled Table Headers (Roster Matrix & Payroll Tables) ─── */
+    .roster-table thead,
+    #modal-payroll table thead {
+      background: linear-gradient(180deg, #1655B8 0%, #1655B8 42%, #0E4194 42%, #0E4194 84%, #082B66 84%, #082B66 100%) !important;
+    }
+    .roster-table thead th,
+    #modal-payroll table thead th {
+      font-family: 'Chakra Petch', 'Plus Jakarta Sans', ui-monospace, monospace !important;
+      letter-spacing: 0.03em;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    /* ─── Modals -> Crisp Pixel Frames (EXCLUDE .jr-payslip-sheet!) ─── */
+    [id^="modal-"]:not(#modal-payslip) > div {
+      border-radius: 6px !important;
+      border-width: 2.5px !important;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.58),
+        6px 6px 0 rgba(20, 20, 20, 0.32) !important;
+    }
+    html.dark [id^="modal-"]:not(#modal-payslip) > div {
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.14),
+        6px 6px 0 #050914 !important;
+    }
+
+    /* ─── Toasts & Sync Badge -> Pixel Tags ─── */
+    #toastContainer .toast {
+      border-radius: 4px !important;
+      border: 2px solid #141414 !important;
+      font-family: 'Chakra Petch', 'Plus Jakarta Sans', ui-monospace, monospace;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 3px 3px 0 rgba(20, 20, 20, 0.32) !important;
+    }
+    #bgSyncBadge {
+      border-radius: 4px !important;
+      border: 2px solid #141414 !important;
+      font-family: 'Chakra Petch', ui-monospace, monospace !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.4), 3px 3px 0 rgba(20, 20, 20, 0.3) !important;
+    }
+
+    /* ─── Keep Pixel Art Sprites Sharp ─── */
+    .jr-clock-sprite,
+    .jr-sunflower-loader {
+      image-rendering: pixelated;
+    }
+
+    /* ─── Mobile Bottom Nav Bevel ─── */
+    nav.md\:hidden {
+      border-top: 2.5px solid #141414 !important;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 -4px 0 rgba(20, 20, 20, 0.14) !important;
+    }
+    html.dark nav.md\:hidden {
+      border-top-color: rgba(251, 247, 238, 0.85) !important;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), 0 -4px 0 #050914 !important;
+    }
+  </style>
+
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0 flex flex-col h-mobile-screen overflow-hidden">
   <!-- ════════════════════════════════════════════════════════════════════════ -->
@@ -2258,7 +2862,6 @@
         <div class="flex items-center gap-1.5 flex-shrink-0">
           <button onclick="syncNowWithSheets(false)" id="empSyncBtn" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 flex items-center justify-center cursor-pointer text-white transition-colors" title="Sinkronkan Data">
             <svg id="empSyncIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            <span id="empSyncSunflower" class="hidden jr-sunflower-loader jr-sunflower-loader--btn" role="img" aria-label="Syncing..."></span>
           </button>
           <button onclick="openEmployeeAccountMenu()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 flex items-center justify-center cursor-pointer text-white transition-colors" title="Menu Akun">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
@@ -3540,10 +4143,7 @@ async function syncNowWithSheets(isKiosk = false) {
   const loginDotEl = document.getElementById('loginSyncDot');
   const loginSunflowerEl = document.getElementById('loginSyncSunflower');
 
-  if (icon && iconSunflower) {
-    icon.classList.add('hidden');
-    iconSunflower.classList.remove('hidden');
-  } else if (icon) {
+  if (icon) {
     icon.classList.add('animate-spin-fast');
   }
   if (bannerDot && bannerSunflower) {
@@ -3756,10 +4356,7 @@ async function syncNowWithSheets(isKiosk = false) {
     }
     showSyncErrorOverlay((err && err.message) ? err.message : 'Cek koneksi internet atau URL Web App Apps Script.', isKiosk);
   } finally {
-    if (icon && iconSunflower) {
-      icon.classList.remove('hidden');
-      iconSunflower.classList.add('hidden');
-    } else if (icon) {
+    if (icon) {
       icon.classList.remove('animate-spin-fast');
     }
     if (bannerDot && bannerSunflower) {
